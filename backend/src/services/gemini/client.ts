@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { env, isGeminiConfigured } from '../../config/env.js';
+import { buildMemoryContext } from '../memory/memoryService.js';
 
 export interface HistoryItem {
   role: 'user' | 'assistant';
@@ -42,11 +43,20 @@ export async function generateChatReply(
     },
   ];
 
+  const memoryContext = buildMemoryContext();
+  const systemInstruction = [
+    BASE_SYSTEM_INSTRUCTION,
+    `Preferred language: ${language}.`,
+    memoryContext,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
   const response = await client.models.generateContent({
     model: env.geminiTextModel,
     contents,
     config: {
-      systemInstruction: `${BASE_SYSTEM_INSTRUCTION}\nPreferred language: ${language}.`,
+      systemInstruction,
     },
   });
 

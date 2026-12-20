@@ -1,18 +1,45 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AvatarStage } from './components/Avatar/AvatarStage';
 import { ChatPanel } from './components/Chat/ChatPanel';
+import { MemoryModal } from './components/Settings/MemoryModal';
 import { SettingsModal } from './components/Settings/SettingsModal';
-import { fetchHealth, sendChatMessage } from './services/api';
-import type { ChatMessage, HealthStatus } from './types/chat';
+import { VoiceControls } from './components/Voice/VoiceControls';
+import { useLiveVoice } from './hooks/useLiveVoice';
+import {
+  createConversation,
+  deleteConversation,
+  fetchConversations,
+  fetchHealth,
+  fetchMessages,
+  fetchSettings,
+  saveConversationMessage,
+  saveSettings,
+  sendChatMessage,
+} from './services/api';
+import type { ChatMessage, Conversation, HealthStatus } from './types/chat';
 
 export default function App() {
+  const [conversations, setConversations] = useState<Conversation[]>([]);
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [backendError, setBackendError] = useState(false);
   const [language, setLanguage] = useState('hinglish');
+  const [personality, setPersonality] = useState('warm, friendly, natural, concise');
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [memoryOpen, setMemoryOpen] = useState(false);
+
+  const refreshConversations = useCallback(async () => {
+    try {
+      const list = await fetchConversations();
+      setConversations(list);
+      return list;
+    } catch {
+      return [];
+    }
+  }, []);
 
   useEffect(() => {
     fetchHealth()
@@ -23,30 +50,137 @@ export default function App() {
       .catch(() => {
         setBackendError(true);
       });
-  }, []);
+
+    fetchSettings()
+      .then((s) => {
+        setLanguage(s.preferred_language);
+        setPersonality(s.personality);
+      })
+      .catch(() => {});
+
+    void refreshConversations().then((list) => {
+      if (list.length > 0) {
+        setActiveConvId(list[0].id);
+        fetchMessages(list[0].id).then(setMessages).catch(() => {});
+      }
+    });
+  }, [refreshConversations]);
+
+  async function ensureActiveConversation(): Promise<string> {
+    if (activeConvId) return activeConvId;
+    const conv = await createConversation('New Conversation');
+    setActiveConvId(conv.id);
+    setConversations((prev) => [conv, ...prev]);
+    return conv.id;
+  }
+
+  const handleTurnTranscript = useCallback(
+    (role: 'user' | 'assistant', content: string) => {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: crypto.randomUUID(),
+          role,
+          content,
+          source: 'voice',
+          timestamp: new Date().toISOString(),
+        },
+      ]);
+      if (activeConvId) {
+        void saveConversationMessage(activeConvId, role, content, 'voice').then(() =>
+          refreshConversations()
+        );
+      } else {
+        void createConversation(content.slice(0, 40)).then((conv) => {
+          setActiveConvId(conv.id);
+          void saveConversationMessage(conv.id, role, content, 'voice').then(() =>
+            refreshConversations()
+          );
+        });
+      }
+    },
+    [activeConvId, refreshConversations]
+  );
+
+  const {
+    voiceState,
+    userCaption,
+    aiCaption,
+    voiceError,
+    muted,
+    startVoice,
+    stopVoice,
+    toggleMute,
+    getOutputVolume,
+  } = useLiveVoice({
+    language,
+    onTurnTranscript: handleTurnTranscript,
+  });
+
+  const avatarStatus =
+    voiceState === 'speaking'
+      ? 'speaking'
+      : voiceState === 'listening'
+        ? 'listening'
+        : isLoading || voiceState === 'connecting'
+          ? 'thinking'
+          : 'idle';
+
+  async function handleSelectConversation(id: string) {
+    setActiveConvId(id);
+    setError(null);
+    const msgs = await fetchMessages(id);
+    setMessages(msgs);
+  }
+
+  async function handleNewConversation() {
+    const conv = await createConversation('New Conversation');
+    setActiveConvId(conv.id);
+    setMessages([]);
+    setError(null);
+    setConversations((prev) => [conv, ...prev]);
+  }
+
+  async function handleDeleteConversation(id: string) {
+    await deleteConversation(id);
+    const remaining = conversations.filter((c) => c.id !== id);
+    setConversations(remaining);
+    if (activeConvId === id) {
+      if (remaining.length > 0) {
+        setActiveConvId(remaining[0].id);
+        fetchMessages(remaining[0].id).then(setMessages).catch(() => {});
+      } else {
+        setActiveConvId(null);
+        setMessages([]);
+      }
+    }
+  }
 
   async function handleSend(text: string) {
+    const convId = await ensureActiveConversation();
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
       content: text,
+      source: 'text',
       timestamp: new Date().toISOString(),
     };
-    const nextMessages = [...messages, userMsg];
-    setMessages(nextMessages);
+    setMessages((prev) => [...prev, userMsg]);
     setError(null);
     setIsLoading(true);
 
     try {
       const history = messages.map(({ role, content }) => ({ role, content }));
-      const { reply } = await sendChatMessage(text, history, language);
+      const { reply } = await sendChatMessage(text, history, language, convId);
       const assistantMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: reply,
+        source: 'text',
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      void refreshConversations();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to get response');
     } finally {
@@ -67,26 +201,61 @@ export default function App() {
 
         <button
           type="button"
-          onClick={() => {
-            setMessages([]);
-            setError(null);
-          }}
+          onClick={() => void handleNewConversation()}
           className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-900"
         >
           + New Conversation
         </button>
 
-        <div className="mt-6 flex-1 text-xs text-zinc-500">
-          Persistent conversation history will appear here in Phase 5.
+        <div className="mt-4 flex-1 space-y-1 overflow-y-auto">
+          {conversations.length === 0 ? (
+            <p className="text-xs text-zinc-500">No saved conversations yet.</p>
+          ) : (
+            conversations.map((conv) => (
+              <div
+                key={conv.id}
+                className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
+                  conv.id === activeConvId
+                    ? 'bg-zinc-800/80 text-zinc-100'
+                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => void handleSelectConversation(conv.id)}
+                  className="flex-1 truncate text-left"
+                >
+                  {conv.title}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteConversation(conv.id)}
+                  title="Delete conversation"
+                  className="ml-2 hidden text-[10px] text-zinc-500 hover:text-red-400 group-hover:inline"
+                >
+                  Del
+                </button>
+              </div>
+            ))
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setSettingsOpen(true)}
-          className="rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900"
-        >
-          Settings
-        </button>
+        <div className="mt-3 space-y-2">
+          <button
+            type="button"
+            onClick={() => setMemoryOpen(true)}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900"
+          >
+            Memories
+          </button>
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900"
+          >
+            Settings
+          </button>
+        </div>
       </aside>
 
       {/* Main Content */}
@@ -110,18 +279,37 @@ export default function App() {
                   : 'Backend online (GEMINI_API_KEY not set)'}
             </span>
           </div>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="rounded-lg border border-zinc-800 px-2.5 py-1 text-xs text-zinc-300 md:hidden"
-          >
-            Settings
-          </button>
+          <div className="flex gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setMemoryOpen(true)}
+              className="rounded-lg border border-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+            >
+              Memories
+            </button>
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="rounded-lg border border-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+            >
+              Settings
+            </button>
+          </div>
         </header>
 
         <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <AvatarStage status={isLoading ? 'thinking' : 'idle'} />
+          <div className="flex flex-col lg:col-span-5">
+            <AvatarStage status={avatarStatus} getOutputVolume={getOutputVolume} />
+            <VoiceControls
+              voiceState={voiceState}
+              muted={muted}
+              userCaption={userCaption}
+              aiCaption={aiCaption}
+              voiceError={voiceError}
+              onStart={() => void startVoice()}
+              onStop={() => void stopVoice()}
+              onToggleMute={toggleMute}
+            />
           </div>
           <div className="flex flex-col overflow-hidden lg:col-span-7">
             <ChatPanel
@@ -134,10 +322,14 @@ export default function App() {
         </div>
       </main>
 
+      <MemoryModal open={memoryOpen} onClose={() => setMemoryOpen(false)} />
       <SettingsModal
         open={settingsOpen}
         language={language}
+        personality={personality}
         onLanguageChange={setLanguage}
+        onPersonalityChange={setPersonality}
+        onSave={() => void saveSettings(language, personality)}
         onClose={() => setSettingsOpen(false)}
       />
     </div>

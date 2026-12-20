@@ -1,7 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { generateChatReply, type HistoryItem } from '../services/gemini/client.js';
+import { addMessage } from '../services/memory/memoryService.js';
 
 interface ChatBody {
+  conversationId?: string;
   message?: string;
   history?: HistoryItem[];
   language?: string;
@@ -14,6 +16,7 @@ export async function chatRoutes(app: FastifyInstance) {
       return reply.status(400).send({ error: 'Message is required' });
     }
 
+    const conversationId = request.body?.conversationId;
     const history = Array.isArray(request.body?.history)
       ? request.body.history
       : [];
@@ -21,6 +24,10 @@ export async function chatRoutes(app: FastifyInstance) {
 
     try {
       const result = await generateChatReply(message, history, language);
+      if (conversationId) {
+        addMessage(conversationId, 'user', message, 'text');
+        addMessage(conversationId, 'assistant', result.reply, 'text');
+      }
       return reply.send(result);
     } catch (err) {
       request.log.error(err, 'Gemini chat generation failed');

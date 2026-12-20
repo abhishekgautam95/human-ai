@@ -5,6 +5,27 @@ export interface ChatMessage {
   role: MessageRole;
   content: string;
   timestamp: string;
+  source?: 'text' | 'voice';
+}
+
+export interface Conversation {
+  id: string;
+  title: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MemoryItem {
+  id: string;
+  category: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UserSettings {
+  preferred_language: string;
+  personality: string;
 }
 
 export interface HealthStatus {

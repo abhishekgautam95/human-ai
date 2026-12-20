@@ -1,14 +1,20 @@
 interface SettingsModalProps {
   open: boolean;
   language: string;
+  personality: string;
   onLanguageChange: (lang: string) => void;
+  onPersonalityChange: (personality: string) => void;
+  onSave: () => void;
   onClose: () => void;
 }
 
 export function SettingsModal({
   open,
   language,
+  personality,
   onLanguageChange,
+  onPersonalityChange,
+  onSave,
   onClose,
 }: SettingsModalProps) {
   if (!open) return null;
@@ -41,6 +47,32 @@ export function SettingsModal({
               <option value="english">English</option>
               <option value="hindi">Hindi</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-400">
+              AI Personality
+            </label>
+            <textarea
+              rows={3}
+              value={personality}
+              onChange={(e) => onPersonalityChange(e.target.value)}
+              placeholder="e.g. warm, friendly, concise, helpful"
+              className="mt-1.5 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                onSave();
+                onClose();
+              }}
+              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-medium text-white hover:bg-indigo-500"
+            >
+              Save Settings
+            </button>
           </div>
         </div>
       </div>

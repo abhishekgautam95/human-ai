@@ -8,6 +8,8 @@ export const env = {
   corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiTextModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
+  geminiLiveModel: process.env.GEMINI_LIVE_MODEL || 'gemini-4-live',
+  databasePath: process.env.DATABASE_PATH || '../database/human_ai.db',
 };
 
 export function isGeminiConfigured(): boolean {
