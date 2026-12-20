@@ -1,7 +1,7 @@
 import { GoogleGenAI, Modality, type LiveServerMessage, type Session } from '@google/genai';
 import type { FastifyBaseLogger } from 'fastify';
 import { env, isGeminiConfigured } from '../../config/env.js';
-import { buildMemoryContext } from '../memory/memoryService.js';
+import { buildMemoryContext, getSettings } from '../memory/memoryService.js';
 
 export interface ClientSocket {
   readyState: number;
@@ -60,6 +60,8 @@ export async function attachLiveSession(
   };
 
   const memoryContext = buildMemoryContext();
+  const settings = getSettings();
+  const voiceName = settings.voice_name || 'Kore';
   const voiceInstruction = [
     `You are HUMAN AI, a warm, natural, real-time voice companion. Speak concisely like a real human conversation. Understand and respond fluently in English, Hindi, or Hinglish. Preferred language: ${language}.`,
     memoryContext,
@@ -72,6 +74,13 @@ export async function attachLiveSession(
       model: env.geminiLiveModel,
       config: {
         responseModalities: [Modality.AUDIO],
+        speechConfig: {
+          voiceConfig: {
+            prebuiltVoiceConfig: {
+              voiceName,
+            },
+          },
+        },
         inputAudioTranscription: {},
         outputAudioTranscription: {},
         systemInstruction: {

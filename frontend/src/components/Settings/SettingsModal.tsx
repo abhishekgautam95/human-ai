@@ -1,9 +1,22 @@
+const PRESET_VOICES = [
+  'Kore',
+  'Puck',
+  'Aoede',
+  'Charon',
+  'Fenrir',
+  'Leda',
+  'Orus',
+  'Zephyr',
+];
+
 interface SettingsModalProps {
   open: boolean;
   language: string;
   personality: string;
+  voiceName: string;
   onLanguageChange: (lang: string) => void;
   onPersonalityChange: (personality: string) => void;
+  onVoiceNameChange: (voice: string) => void;
   onSave: () => void;
   onClose: () => void;
 }
@@ -12,8 +25,10 @@ export function SettingsModal({
   open,
   language,
   personality,
+  voiceName,
   onLanguageChange,
   onPersonalityChange,
+  onVoiceNameChange,
   onSave,
   onClose,
 }: SettingsModalProps) {
@@ -46,6 +61,23 @@ export function SettingsModal({
               <option value="hinglish">Hinglish (Hindi + English)</option>
               <option value="english">English</option>
               <option value="hindi">Hindi</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-medium text-zinc-400">
+              Voice (Gemini Live)
+            </label>
+            <select
+              value={voiceName}
+              onChange={(e) => onVoiceNameChange(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+            >
+              {PRESET_VOICES.map((v) => (
+                <option key={v} value={v}>
+                  {v}
+                </option>
+              ))}
             </select>
           </div>
 

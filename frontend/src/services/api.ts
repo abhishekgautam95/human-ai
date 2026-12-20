@@ -133,12 +133,13 @@ export async function fetchSettings(): Promise<UserSettings> {
 
 export async function saveSettings(
   preferred_language: string,
-  personality: string
+  personality: string,
+  voice_name: string
 ): Promise<UserSettings> {
   const res = await fetch(`${API_BASE}/settings`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ preferred_language, personality }),
+    body: JSON.stringify({ preferred_language, personality, voice_name }),
   });
   if (!res.ok) throw new Error('Failed to save settings');
   const data = (await res.json()) as { settings: UserSettings };

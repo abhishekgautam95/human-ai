@@ -19,6 +19,14 @@ import {
 } from './services/api';
 import type { ChatMessage, Conversation, HealthStatus } from './types/chat';
 
+function inferExpression(text: string): 'neutral' | 'happy' | 'surprised' {
+  const lower = text.toLowerCase();
+  if (/(!|wow|amazing|incredible|really\?|kya baat|badhiya|great|awesome|haha|😊|😄)/.test(lower)) {
+    return /(!|wow|really\?|kya baat)/.test(lower) ? 'surprised' : 'happy';
+  }
+  return 'neutral';
+}
+
 export default function App() {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
@@ -29,6 +37,10 @@ export default function App() {
   const [backendError, setBackendError] = useState(false);
   const [language, setLanguage] = useState('hinglish');
   const [personality, setPersonality] = useState('warm, friendly, natural, concise');
+  const [voiceName, setVoiceName] = useState('Kore');
+  const [detectedExpression, setDetectedExpression] = useState<
+    'neutral' | 'happy' | 'surprised'
+  >('neutral');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
@@ -59,6 +71,7 @@ export default function App() {
       .then((s) => {
         setLanguage(s.preferred_language);
         setPersonality(s.personality);
+        setVoiceName(s.voice_name || 'Kore');
       })
       .catch(() => {});
 
@@ -200,6 +213,7 @@ export default function App() {
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      setDetectedExpression(inferExpression(reply));
       void refreshConversations();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to get response');
@@ -319,7 +333,11 @@ export default function App() {
 
         <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
           <div className="flex flex-col overflow-y-auto lg:col-span-5">
-            <AvatarStage status={avatarStatus} getOutputVolume={getOutputVolume} />
+            <AvatarStage
+              status={avatarStatus}
+              detectedExpression={detectedExpression}
+              getOutputVolume={getOutputVolume}
+            />
             <VoiceControls
               voiceState={voiceState}
               muted={muted}
@@ -354,9 +372,11 @@ export default function App() {
         open={settingsOpen}
         language={language}
         personality={personality}
+        voiceName={voiceName}
         onLanguageChange={setLanguage}
         onPersonalityChange={setPersonality}
-        onSave={() => void saveSettings(language, personality)}
+        onVoiceNameChange={setVoiceName}
+        onSave={() => void saveSettings(language, personality, voiceName)}
         onClose={() => setSettingsOpen(false)}
       />
     </div>

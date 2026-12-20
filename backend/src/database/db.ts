@@ -51,6 +51,7 @@ db.exec(`
     user_id TEXT PRIMARY KEY,
     preferred_language TEXT NOT NULL DEFAULT 'hinglish',
     personality TEXT NOT NULL DEFAULT 'warm, friendly, natural, concise',
+    voice_name TEXT NOT NULL DEFAULT 'Kore',
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
   );
@@ -58,3 +59,10 @@ db.exec(`
   INSERT OR IGNORE INTO users (id, name) VALUES ('default', 'User');
   INSERT OR IGNORE INTO settings (user_id) VALUES ('default');
 `);
+
+const settingsCols = db
+  .prepare(`PRAGMA table_info(settings)`)
+  .all() as Array<{ name: string }>;
+if (!settingsCols.some((c) => c.name === 'voice_name')) {
+  db.exec(`ALTER TABLE settings ADD COLUMN voice_name TEXT NOT NULL DEFAULT 'Kore'`);
+}

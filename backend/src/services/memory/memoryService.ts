@@ -28,6 +28,7 @@ export interface MemoryRow {
 export interface SettingsRow {
   preferred_language: string;
   personality: string;
+  voice_name: string;
 }
 
 export function listConversations(): ConversationRow[] {
@@ -151,20 +152,24 @@ export function deleteMemory(id: string): void {
 
 export function getSettings(): SettingsRow {
   return db
-    .prepare(`SELECT preferred_language, personality FROM settings WHERE user_id = 'default'`)
+    .prepare(
+      `SELECT preferred_language, personality, voice_name FROM settings WHERE user_id = 'default'`
+    )
     .get() as unknown as SettingsRow;
 }
 
 export function updateSettings(
   preferredLanguage?: string,
-  personality?: string
+  personality?: string,
+  voiceName?: string
 ): SettingsRow {
   const current = getSettings();
   const nextLang = preferredLanguage ?? current.preferred_language;
   const nextPersonality = personality ?? current.personality;
+  const nextVoice = voiceName ?? current.voice_name;
   db.prepare(
-    `UPDATE settings SET preferred_language = ?, personality = ?, updated_at = datetime('now') WHERE user_id = 'default'`
-  ).run(nextLang, nextPersonality);
+    `UPDATE settings SET preferred_language = ?, personality = ?, voice_name = ?, updated_at = datetime('now') WHERE user_id = 'default'`
+  ).run(nextLang, nextPersonality, nextVoice);
   return getSettings();
 }
 

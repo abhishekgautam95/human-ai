@@ -26,6 +26,7 @@ export interface MemoryItem {
 export interface UserSettings {
   preferred_language: string;
   personality: string;
+  voice_name: string;
 }
 
 export interface HealthStatus {

@@ -15,11 +15,22 @@ const AvatarCanvas = lazy(() =>
 
 interface AvatarStageProps {
   status: AvatarStatus;
+  detectedExpression?: AvatarExpression;
   getOutputVolume: () => number;
 }
 
-export function AvatarStage({ status, getOutputVolume }: AvatarStageProps) {
+export function AvatarStage({
+  status,
+  detectedExpression,
+  getOutputVolume,
+}: AvatarStageProps) {
   const [expression, setExpression] = useState<AvatarExpression>('neutral');
+
+  useEffect(() => {
+    if (detectedExpression) {
+      setExpression(detectedExpression);
+    }
+  }, [detectedExpression]);
   const [vrmUrl, setVrmUrl] = useState<string | null>(null);
   const [mode, setMode] = useState<'vrm' | 'procedural'>('procedural');
   const [vrmError, setVrmError] = useState<string | null>(null);
