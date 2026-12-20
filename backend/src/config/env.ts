@@ -1,0 +1,18 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+export const env = {
+  port: Number(process.env.PORT || 3001),
+  host: process.env.HOST || '127.0.0.1',
+  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiTextModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
+};
+
+export function isGeminiConfigured(): boolean {
+  return (
+    Boolean(env.geminiApiKey) &&
+    env.geminiApiKey !== 'your_gemini_api_key_here'
+  );
+}

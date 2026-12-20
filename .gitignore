@@ -1,0 +1,30 @@
+# Environment variables (never commit real API keys)
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
+
+# Build outputs
+dist/
+frontend/dist/
+backend/dist/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Database files
+database/*.db
+database/*.db-journal
+database/*.sqlite
+
+# OS & Editor files
+.DS_Store
+.vscode/
+.idea/
