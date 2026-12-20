@@ -7,6 +7,7 @@ interface ChatBody {
   message?: string;
   history?: HistoryItem[];
   language?: string;
+  imageBase64?: string;
 }
 
 export async function chatRoutes(app: FastifyInstance) {
@@ -21,9 +22,10 @@ export async function chatRoutes(app: FastifyInstance) {
       ? request.body.history
       : [];
     const language = request.body?.language || 'hinglish';
+    const imageBase64 = request.body?.imageBase64;
 
     try {
-      const result = await generateChatReply(message, history, language);
+      const result = await generateChatReply(message, history, language, imageBase64);
       if (conversationId) {
         addMessage(conversationId, 'user', message, 'text');
         addMessage(conversationId, 'assistant', result.reply, 'text');

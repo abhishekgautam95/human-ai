@@ -1,15 +1,31 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage } from '../../types/chat';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
   isLoading: boolean;
   error: string | null;
+  cameraActive: boolean;
+  attachCamera: boolean;
+  onToggleAttachCamera: () => void;
   onSend: (text: string) => Promise<void>;
 }
 
-export function ChatPanel({ messages, isLoading, error, onSend }: ChatPanelProps) {
+export function ChatPanel({
+  messages,
+  isLoading,
+  error,
+  cameraActive,
+  attachCamera,
+  onToggleAttachCamera,
+  onSend,
+}: ChatPanelProps) {
   const [input, setInput] = useState('');
+  const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -51,6 +67,7 @@ export function ChatPanel({ messages, isLoading, error, onSend }: ChatPanelProps
             </div>
           </div>
         )}
+        <div ref={bottomRef} />
       </div>
 
       {error && (
@@ -62,19 +79,22 @@ export function ChatPanel({ messages, isLoading, error, onSend }: ChatPanelProps
       <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t border-zinc-800/80 p-3">
         <button
           type="button"
-          disabled
-          title="Voice input coming in Phase 3"
-          className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-500 cursor-not-allowed"
+          disabled={!cameraActive}
+          onClick={onToggleAttachCamera}
+          title={
+            cameraActive
+              ? 'Include a camera snapshot with your next message'
+              : 'Enable Camera first to attach visual context'
+          }
+          className={`rounded-xl border px-3 py-2 text-xs transition ${
+            !cameraActive
+              ? 'border-zinc-800 bg-zinc-900 text-zinc-500 cursor-not-allowed'
+              : attachCamera
+                ? 'border-emerald-500 bg-emerald-600/20 text-emerald-300'
+                : 'border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800'
+          }`}
         >
-          Mic (P3)
-        </button>
-        <button
-          type="button"
-          disabled
-          title="Camera input coming in Phase 6"
-          className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-zinc-500 cursor-not-allowed"
-        >
-          Cam (P6)
+          {attachCamera && cameraActive ? 'Cam: ON' : 'Cam'}
         </button>
         <input
           type="text"

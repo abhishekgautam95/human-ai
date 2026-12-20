@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AvatarStage } from './components/Avatar/AvatarStage';
+import { CameraPanel } from './components/Camera/CameraPanel';
 import { ChatPanel } from './components/Chat/ChatPanel';
 import { MemoryModal } from './components/Settings/MemoryModal';
 import { SettingsModal } from './components/Settings/SettingsModal';
@@ -30,6 +31,9 @@ export default function App() {
   const [personality, setPersonality] = useState('warm, friendly, natural, concise');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [attachCamera, setAttachCamera] = useState(true);
+  const captureFrameRef = useRef<(() => string | null) | null>(null);
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -112,10 +116,24 @@ export default function App() {
     stopVoice,
     toggleMute,
     getOutputVolume,
+    sendVideoFrame,
   } = useLiveVoice({
     language,
     onTurnTranscript: handleTurnTranscript,
   });
+
+  useEffect(() => {
+    if (!cameraActive || (voiceState !== 'listening' && voiceState !== 'speaking')) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      const frame = captureFrameRef.current?.();
+      if (frame) {
+        sendVideoFrame(frame);
+      }
+    }, 1500);
+    return () => window.clearInterval(timer);
+  }, [cameraActive, voiceState, sendVideoFrame]);
 
   const avatarStatus =
     voiceState === 'speaking'
@@ -171,7 +189,9 @@ export default function App() {
 
     try {
       const history = messages.map(({ role, content }) => ({ role, content }));
-      const { reply } = await sendChatMessage(text, history, language, convId);
+      const frame =
+        cameraActive && attachCamera ? (captureFrameRef.current?.() ?? undefined) : undefined;
+      const { reply } = await sendChatMessage(text, history, language, convId, frame);
       const assistantMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
@@ -298,7 +318,7 @@ export default function App() {
         </header>
 
         <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
-          <div className="flex flex-col lg:col-span-5">
+          <div className="flex flex-col overflow-y-auto lg:col-span-5">
             <AvatarStage status={avatarStatus} getOutputVolume={getOutputVolume} />
             <VoiceControls
               voiceState={voiceState}
@@ -310,12 +330,19 @@ export default function App() {
               onStop={() => void stopVoice()}
               onToggleMute={toggleMute}
             />
+            <CameraPanel
+              onCameraActiveChange={setCameraActive}
+              captureRef={captureFrameRef}
+            />
           </div>
           <div className="flex flex-col overflow-hidden lg:col-span-7">
             <ChatPanel
               messages={messages}
               isLoading={isLoading}
               error={error}
+              cameraActive={cameraActive}
+              attachCamera={attachCamera}
+              onToggleAttachCamera={() => setAttachCamera((prev) => !prev)}
               onSend={handleSend}
             />
           </div>

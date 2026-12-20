@@ -13,7 +13,7 @@ export interface ClientSocket {
 }
 
 interface ClientLiveMessage {
-  type: 'audio' | 'audioStreamEnd' | 'text' | 'close';
+  type: 'audio' | 'audioStreamEnd' | 'video' | 'text' | 'close';
   data?: string;
   text?: string;
 }
@@ -174,6 +174,13 @@ export async function attachLiveSession(
           audio: {
             data: msg.data,
             mimeType: 'audio/pcm;rate=16000',
+          },
+        });
+      } else if (msg.type === 'video' && msg.data) {
+        session.sendRealtimeInput({
+          video: {
+            data: msg.data,
+            mimeType: 'image/jpeg',
           },
         });
       } else if (msg.type === 'audioStreamEnd') {

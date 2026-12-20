@@ -1,32 +1,45 @@
 # HUMAN AI
 
-Human-Like Real-Time AI Companion powered by Google Gemini, React, TypeScript, Tailwind CSS, Fastify, and Three.js (VRM).
+Human-Like Real-Time AI Companion powered by Google Gemini (`gemini-3.5-flash-lite` & `gemini-4-live`), React, TypeScript, Tailwind CSS, Fastify, Three.js (VRM), and SQLite.
 
-## Architecture
+## Features (MVP)
+- **Text & Multilingual Chat:** English, Hindi, and Hinglish support.
+- **Real-Time Voice:** Bidirectional Gemini Live audio streaming, live captions, and instant interruption handling.
+- **3D Human Avatar:** Three.js + VRM loader (`.vrm` file support + built-in procedural 3D fallback) with blinking, expressions, and speech-driven lip sync.
+- **Persistent Memory:** SQLite (`database/human_ai.db`) storing conversations, messages, user memories (add/edit/delete), language, and AI personality.
+- **Camera Vision:** User-controlled webcam preview, local face detection, and visual Q&A in both text chat and live voice.
 
-- **Frontend** (`frontend/`): React + TypeScript + Tailwind CSS (Vite)
-- **Backend** (`backend/`): Node.js + Fastify + TypeScript + `@google/genai`
-- **Database** (`database/`): SQLite (Phase 5)
-- **Assets** (`assets/`): VRM avatars and animations (Phase 4)
-- **Docs** (`docs/`): Architecture, roadmap, and API documentation
+## Requirements
+- Linux (tested on Debian 12)
+- Node.js `v24+` (uses built-in `node:sqlite`)
+- Google Gemini API key
 
-## Quick Start (Phase 0 & Phase 1)
+## Installation & Running
 
-1. Copy `.env.example` to `backend/.env` and set your `GEMINI_API_KEY`:
+1. **Configure environment:**
    ```bash
    cp .env.example backend/.env
    ```
-2. Install dependencies:
+   Edit `backend/.env` and set `GEMINI_API_KEY=your_key_here`.
+
+2. **Install dependencies:**
    ```bash
    cd backend && npm install
    cd ../frontend && npm install
    ```
-3. Run the backend (port 3001):
+
+3. **Start backend (port 3001):**
    ```bash
    cd backend && npm run dev
    ```
-4. Run the frontend (port 5173):
+
+4. **Start frontend (port 5173):**
    ```bash
    cd frontend && npm run dev
    ```
+
 5. Open `http://localhost:5173` in your browser.
+
+## Documentation
+- [Architecture](docs/architecture.md)
+- [API Documentation](docs/api-documentation.md)

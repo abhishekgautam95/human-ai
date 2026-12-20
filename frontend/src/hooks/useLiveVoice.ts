@@ -205,6 +205,17 @@ export function useLiveVoice({ language, onTurnTranscript }: UseLiveVoiceOptions
     return playerRef.current?.getVolume() ?? 0;
   }, []);
 
+  const sendVideoFrame = useCallback((base64Jpeg: string) => {
+    if (wsRef.current?.readyState === WebSocket.OPEN) {
+      wsRef.current.send(
+        JSON.stringify({
+          type: 'video',
+          data: base64Jpeg,
+        })
+      );
+    }
+  }, []);
+
   return {
     voiceState,
     userCaption,
@@ -215,5 +226,6 @@ export function useLiveVoice({ language, onTurnTranscript }: UseLiveVoiceOptions
     stopVoice,
     toggleMute,
     getOutputVolume,
+    sendVideoFrame,
   };
 }

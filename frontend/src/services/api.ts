@@ -18,12 +18,13 @@ export async function sendChatMessage(
   message: string,
   history: Pick<ChatMessage, 'role' | 'content'>[],
   language: string,
-  conversationId?: string
+  conversationId?: string,
+  imageBase64?: string
 ): Promise<{ reply: string; model: string }> {
   const res = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, history, language, conversationId }),
+    body: JSON.stringify({ message, history, language, conversationId, imageBase64 }),
   });
   const data = (await res.json()) as { reply?: string; model?: string; error?: string };
   if (!res.ok) throw new Error(data.error || `Chat request failed (${res.status})`);

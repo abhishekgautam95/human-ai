@@ -1,9 +1,17 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import {
-  AvatarCanvas,
-  type AvatarExpression,
-  type AvatarStatus,
-} from './AvatarCanvas';
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+} from 'react';
+import type { AvatarExpression, AvatarStatus } from './AvatarCanvas';
+
+const AvatarCanvas = lazy(() =>
+  import('./AvatarCanvas').then((m) => ({ default: m.AvatarCanvas }))
+);
 
 interface AvatarStageProps {
   status: AvatarStatus;
@@ -81,13 +89,21 @@ export function AvatarStage({ status, getOutputVolume }: AvatarStageProps) {
         </div>
       </div>
 
-      <AvatarCanvas
-        status={status}
-        expression={expression}
-        vrmUrl={vrmUrl}
-        getOutputVolume={getOutputVolume}
-        onVrmStatusChange={handleVrmStatusChange}
-      />
+      <Suspense
+        fallback={
+          <div className="flex h-[280px] w-full items-center justify-center text-xs text-zinc-500">
+            Loading 3D Avatar...
+          </div>
+        }
+      >
+        <AvatarCanvas
+          status={status}
+          expression={expression}
+          vrmUrl={vrmUrl}
+          getOutputVolume={getOutputVolume}
+          onVrmStatusChange={handleVrmStatusChange}
+        />
+      </Suspense>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-zinc-800/60 pt-3">
         <span className="text-[11px] text-zinc-500">

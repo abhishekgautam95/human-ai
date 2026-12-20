@@ -28,9 +28,23 @@ function getClient(): GoogleGenAI {
 export async function generateChatReply(
   message: string,
   history: HistoryItem[],
-  language: string
+  language: string,
+  imageBase64?: string
 ): Promise<{ reply: string; model: string }> {
   const client = getClient();
+
+  const userParts: Array<
+    { text: string } | { inlineData: { data: string; mimeType: string } }
+  > = [{ text: message }];
+
+  if (imageBase64) {
+    userParts.push({
+      inlineData: {
+        data: imageBase64,
+        mimeType: 'image/jpeg',
+      },
+    });
+  }
 
   const contents = [
     ...history.map((item) => ({
@@ -39,7 +53,7 @@ export async function generateChatReply(
     })),
     {
       role: 'user',
-      parts: [{ text: message }],
+      parts: userParts,
     },
   ];
 
