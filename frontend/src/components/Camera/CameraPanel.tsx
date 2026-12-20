@@ -103,16 +103,29 @@ export function CameraPanel({ onCameraActiveChange, captureRef }: CameraPanelPro
   }, [stopCamera]);
 
   return (
-    <div className="mt-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4">
+    <div className="mt-4 rounded-2xl border border-[#1e2433] bg-[#121622] p-4 shadow-lg shadow-black/20">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <p className="text-xs font-medium text-zinc-200">Camera Vision</p>
-          {active && (
-            <span className="flex items-center gap-1 rounded-full border border-emerald-800/60 bg-emerald-950/50 px-2 py-0.5 text-[10px] text-emerald-300">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Active
+        <div>
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-medium text-zinc-200">Camera Vision</p>
+            <span
+              className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                active
+                  ? 'border-emerald-800/60 bg-emerald-950/50 text-emerald-300'
+                  : 'border-zinc-800 bg-zinc-900 text-zinc-400'
+              }`}
+            >
+              {active && (
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              )}
+              {active ? 'Ready · Live' : 'Off'}
             </span>
-          )}
+          </div>
+          <p className="mt-0.5 text-[11px] text-zinc-400">
+            {active
+              ? 'Camera ready — frames stay local until sent'
+              : 'Camera off — click Enable Camera to start'}
+          </p>
         </div>
 
         {!active ? (

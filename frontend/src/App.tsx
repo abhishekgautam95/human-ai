@@ -223,9 +223,9 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen bg-zinc-950 text-zinc-100">
+    <div className="flex h-screen bg-[#0b0d14] text-slate-200">
       {/* Sidebar */}
-      <aside className="hidden w-64 flex-col border-r border-zinc-800/80 bg-zinc-950 p-4 md:flex">
+      <aside className="hidden w-64 flex-col border-r border-[#1e2433] bg-[#0f121a] p-4 md:flex">
         <div className="flex items-center justify-between">
           <h1 className="text-base font-semibold tracking-tight text-zinc-100">HUMAN AI</h1>
           <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">
@@ -295,22 +295,31 @@ export default function App() {
       {/* Main Content */}
       <main className="flex flex-1 flex-col overflow-hidden p-4 md:p-6">
         <header className="mb-4 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs">
+          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-950/35 px-3 py-1 text-xs">
             <span
               className={`h-2 w-2 rounded-full ${
                 backendError
                   ? 'bg-red-500'
                   : health?.geminiConfigured
-                    ? 'bg-emerald-500'
+                    ? 'pulse-dot bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'
                     : 'bg-amber-500'
               }`}
             />
-            <span className="text-zinc-400">
+            <span className="text-slate-300">
               {backendError
                 ? 'Backend offline'
                 : health?.geminiConfigured
                   ? `Connected (${health.model})`
                   : 'Backend online (GEMINI_API_KEY not set)'}
+            </span>
+          </div>
+          <div className="hidden items-center gap-3 text-xs text-slate-400 sm:flex">
+            <span>
+              Voice: <strong className="font-medium text-slate-200">{voiceName}</strong>
+            </span>
+            <span className="text-slate-700">|</span>
+            <span>
+              Lang: <strong className="font-medium capitalize text-slate-200">{language}</strong>
             </span>
           </div>
           <div className="flex gap-2 md:hidden">

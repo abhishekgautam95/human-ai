@@ -24,15 +24,39 @@ export function VoiceControls({
   const isActive = voiceState !== 'disconnected';
 
   return (
-    <div className="mt-4 rounded-2xl border border-zinc-800/80 bg-zinc-900/40 p-4">
+    <div className="mt-4 rounded-2xl border border-[#1e2433] bg-[#121622] p-4 shadow-lg shadow-black/20">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-xs font-medium text-zinc-200">Real-Time Voice (Gemini Live)</p>
-          <p className="text-[11px] text-zinc-400">
-            {voiceState === 'disconnected' && 'Click Start Voice to talk naturally'}
-            {voiceState === 'connecting' && 'Connecting to Gemini Live...'}
-            {voiceState === 'listening' && (muted ? 'Mic muted' : 'Listening... speak anytime')}
-            {voiceState === 'speaking' && 'HUMAN AI is speaking (speak to interrupt)'}
+          <div className="flex items-center gap-2">
+            <p className="text-xs font-medium text-zinc-200">Real-Time Voice</p>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+                voiceState === 'disconnected'
+                  ? 'border-zinc-800 bg-zinc-900 text-zinc-400'
+                  : voiceState === 'connecting'
+                    ? 'border-amber-800/60 bg-amber-950/40 text-amber-300'
+                    : muted
+                      ? 'border-amber-800/60 bg-amber-950/40 text-amber-300'
+                      : 'border-emerald-800/60 bg-emerald-950/50 text-emerald-300'
+              }`}
+            >
+              {voiceState === 'disconnected'
+                ? 'Off'
+                : voiceState === 'connecting'
+                  ? 'Connecting'
+                  : muted
+                    ? 'Muted'
+                    : voiceState === 'speaking'
+                      ? 'Speaking'
+                      : 'Ready · Listening'}
+            </span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-zinc-400">
+            {voiceState === 'disconnected' && 'Voice off — click Start Voice to talk'}
+            {voiceState === 'connecting' && 'Opening Gemini Live session...'}
+            {voiceState === 'listening' &&
+              (muted ? 'Mic muted — click Unmute to speak' : 'Mic ready — speak anytime')}
+            {voiceState === 'speaking' && 'AI speaking — speak to interrupt'}
           </p>
         </div>
 
@@ -70,6 +94,23 @@ export function VoiceControls({
           )}
         </div>
       </div>
+
+      {isActive && !muted && (
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#1e2433] pt-2.5">
+          <div className="flex h-5 items-center gap-1">
+            <span className="wave-bar w-1 rounded-full bg-emerald-400" style={{ animationDelay: '0s' }} />
+            <span className="wave-bar w-1 rounded-full bg-emerald-400" style={{ animationDelay: '0.12s' }} />
+            <span className="wave-bar w-1 rounded-full bg-teal-300" style={{ animationDelay: '0.24s' }} />
+            <span className="wave-bar w-1 rounded-full bg-indigo-400" style={{ animationDelay: '0.36s' }} />
+            <span className="wave-bar w-1 rounded-full bg-emerald-400" style={{ animationDelay: '0.18s' }} />
+            <span className="wave-bar w-1 rounded-full bg-cyan-300" style={{ animationDelay: '0.3s' }} />
+            <span className="wave-bar w-1 rounded-full bg-emerald-400" style={{ animationDelay: '0.08s' }} />
+          </div>
+          <span className="text-[11px] text-emerald-300/90">
+            {voiceState === 'speaking' ? 'AI speaking...' : 'Listening...'}
+          </span>
+        </div>
+      )}
 
       {(userCaption || aiCaption) && (
         <div className="mt-3 space-y-1.5 rounded-xl border border-zinc-800/80 bg-zinc-950/80 p-3 text-xs">

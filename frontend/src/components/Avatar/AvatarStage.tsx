@@ -73,7 +73,7 @@ export function AvatarStage({
   }
 
   return (
-    <div className="relative flex flex-col rounded-2xl border border-zinc-800/80 bg-gradient-to-b from-zinc-900/70 to-zinc-950 p-4">
+    <div className="relative flex flex-col rounded-2xl border border-[#1e2433] bg-[#121622] p-4 shadow-xl shadow-black/30">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="text-xs font-medium text-zinc-200">HUMAN AI Avatar</span>

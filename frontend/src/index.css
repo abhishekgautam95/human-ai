@@ -1,1 +1,61 @@
 @import "tailwindcss";
+
+@theme {
+  --color-bgBase: #0b0d14;
+  --color-bgPanel: #0f121a;
+  --color-bgCard: #121622;
+  --color-borderSubtle: #1e2433;
+}
+
+html,
+body {
+  background-color: #0b0d14;
+  color: #e2e8f0;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #1e2433;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #2e374e;
+}
+
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.92);
+  }
+}
+
+.pulse-dot {
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+@keyframes waveBar {
+  0%, 100% {
+    height: 22%;
+  }
+  50% {
+    height: 95%;
+  }
+}
+
+.wave-bar {
+  animation: waveBar 0.75s ease-in-out infinite;
+}
