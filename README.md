@@ -7,10 +7,10 @@ Human-Like Real-Time AI Companion powered by Google Gemini (`gemini-3.5-flash-li
 ## Features (MVP)
 
 - **Text & Multilingual Chat:** Fluent conversation in English, Hindi, and Hinglish with persistent history.
-- **Real-Time Voice (Gemini Live):** Bidirectional `16 kHz` mic input (`AudioWorklet`) and `24 kHz` audio output over WebSockets, live user/AI captions, mute toggle, and instant barge-in interruption handling.
+- **Real-Time Voice (Gemini Live):** Bidirectional `16 kHz` mic input (`AudioWorklet`) and `24 kHz` audio output over WebSockets, live captions, bounded reconnect backoff, visible quota/error state, and instant barge-in that stops all scheduled playback.
 - **3D Human Avatar:** Lazy-loaded Three.js renderer supporting `.vrm` models (`@pixiv/three-vrm`) plus a built-in procedural 3D humanoid fallback with blinking, eye movement, expressions (`Neutral`, `Smile`, `Surprised`), and audio-driven lip sync.
-- **Persistent Memory (SQLite):** Local `database/human_ai.db` storing conversations, messages, user memories (add, edit, delete), preferred language, and AI personality.
-- **Camera Vision:** User-controlled webcam preview, local browser `FaceDetector` status (when supported), JPEG frame compression (`max 640px`), and Visual Q&A in both text chat and live voice.
+- **Persistent Memory (SQLite):** Local `database/human_ai.db` with WAL mode, top-K relevant/pinned memory injection, per-conversation Memory On/Off, and a quick Forget Last Turn action.
+- **Camera Vision:** Webcam is off by default and opt-in only. Frames are browser-memory JPEGs (`max 640px`), never written to disk, and are sent only for an attached text prompt or active Live voice session.
 
 ---
 

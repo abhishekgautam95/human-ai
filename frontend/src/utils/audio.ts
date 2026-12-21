@@ -102,6 +102,13 @@ export class PcmPlayer {
     }
     this.activeSources.clear();
     this.nextStartTime = 0;
+    // Reset immediately so the avatar/ring cannot remain visually "speaking"
+    // after a barge-in while the analyser's old samples decay.
+    if (this.analyser && this.freqData) {
+      this.analyser.smoothingTimeConstant = 0;
+      this.freqData.fill(128);
+      this.analyser.smoothingTimeConstant = 0.8;
+    }
     this.onSpeakingChange?.(false);
   }
 

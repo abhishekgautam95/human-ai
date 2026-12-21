@@ -21,7 +21,7 @@ export function VoiceControls({
   onStop,
   onToggleMute,
 }: VoiceControlsProps) {
-  const isActive = voiceState !== 'disconnected';
+  const isActive = voiceState !== 'off';
 
   return (
     <div className="mt-4 rounded-2xl border border-[#1e2433] bg-[#121622] p-4 shadow-lg shadow-black/20">
@@ -31,7 +31,7 @@ export function VoiceControls({
             <p className="text-xs font-medium text-zinc-200">Real-Time Voice</p>
             <span
               className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
-                voiceState === 'disconnected'
+                voiceState === 'off'
                   ? 'border-zinc-800 bg-zinc-900 text-zinc-400'
                   : voiceState === 'connecting'
                     ? 'border-amber-800/60 bg-amber-950/40 text-amber-300'
@@ -40,23 +40,29 @@ export function VoiceControls({
                       : 'border-emerald-800/60 bg-emerald-950/50 text-emerald-300'
               }`}
             >
-              {voiceState === 'disconnected'
+              {voiceState === 'off'
                 ? 'Off'
                 : voiceState === 'connecting'
                   ? 'Connecting'
                   : muted
                     ? 'Muted'
-                    : voiceState === 'speaking'
+                    : voiceState === 'quota'
+                      ? 'Quota reached'
+                      : voiceState === 'error'
+                        ? 'Error'
+                        : voiceState === 'speaking'
                       ? 'Speaking'
                       : 'Ready · Listening'}
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-zinc-400">
-            {voiceState === 'disconnected' && 'Voice off — click Start Voice to talk'}
+            {voiceState === 'off' && 'Voice off — click Start Voice to talk'}
             {voiceState === 'connecting' && 'Opening Gemini Live session...'}
             {voiceState === 'listening' &&
               (muted ? 'Mic muted — click Unmute to speak' : 'Mic ready — speak anytime')}
             {voiceState === 'speaking' && 'AI speaking — speak to interrupt'}
+            {voiceState === 'quota' && 'Gemini quota reached — try again later'}
+            {voiceState === 'error' && 'Connection failed — use Start Voice to retry'}
           </p>
         </div>
 
@@ -75,7 +81,7 @@ export function VoiceControls({
             </button>
           )}
 
-          {!isActive ? (
+          {!isActive || voiceState === 'error' || voiceState === 'quota' ? (
             <button
               type="button"
               onClick={onStart}

@@ -9,10 +9,10 @@ import { conversationRoutes } from './routes/conversations.js';
 import { memoryRoutes } from './routes/memories.js';
 import { settingsRoutes } from './routes/settings.js';
 
-const app = Fastify({ logger: true });
+const app = Fastify({ logger: true, bodyLimit: 2 * 1024 * 1024 });
 
 await app.register(cors, {
-  origin: env.corsOrigin,
+  origin: env.allowedOrigins,
 });
 await app.register(websocket);
 

@@ -60,6 +60,7 @@ Sends a user message (and optional camera JPEG frame) to Gemini and persists bot
 
 ### `WS /api/live?language=hinglish`
 Opens a bidirectional proxy session to Gemini Live (`gemini-4-live`, `v1beta`).
+Browser connections must originate from an origin listed in `CORS_ORIGIN`; rejected origins close with WebSocket code `1008`.
 
 #### Client -> Server Messages (JSON)
 | `type` | Fields | Description |
@@ -80,7 +81,7 @@ Opens a bidirectional proxy session to Gemini Live (`gemini-4-live`, `v1beta`).
 | `interrupted` | — | User interrupted AI; clear playback queue |
 | `turnComplete` | — | Current AI turn finished |
 | `goAway` | `timeLeft?: string` | Upstream session approaching time limit |
-| `error` | `message: string` | Error details |
+| `error` | `message: string`, `code?: "quota" \| "upstream"` | User-safe upstream error classification; `quota` represents a 429/quota failure. |
 | `closed` | `code?, reason?` | Upstream session closed |
 
 ---
@@ -92,6 +93,8 @@ Opens a bidirectional proxy session to Gemini Live (`gemini-4-live`, `v1beta`).
 - `DELETE /api/conversations/:id` — Delete a conversation and its messages.
 - `GET /api/conversations/:id/messages` — List messages for a conversation.
 - `POST /api/conversations/:id/messages` — Persist a message (`{ "role": "user" | "assistant", "content": "...", "source": "text" | "voice" }`).
+- `PATCH /api/conversations/:id` — Toggle per-conversation memory (`{ "memory_enabled": true | false }`).
+- `DELETE /api/conversations/:id/last-turn` — Removes the latest user turn and its subsequent assistant replies.
 
 ---
 
@@ -106,5 +109,5 @@ Opens a bidirectional proxy session to Gemini Live (`gemini-4-live`, `v1beta`).
 
 ## 6. Settings
 
-- `GET /api/settings` — Returns `{ "settings": { "preferred_language": "hinglish", "personality": "..." } }`.
-- `PUT /api/settings` — Updates `{ "preferred_language"?, "personality"? }`.
+- `GET /api/settings` — Returns `{ "settings": { "preferred_language": "hinglish", "personality": "...", "voice_name": "Kore" } }`.
+- `PUT /api/settings` — Updates `{ "preferred_language"?, "personality"?, "voice_name"? }`.

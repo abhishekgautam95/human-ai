@@ -6,6 +6,7 @@ export interface ConversationRow {
   title: string;
   created_at: string;
   updated_at: string;
+  memory_enabled: number;
 }
 
 export interface MessageRow {
@@ -34,7 +35,7 @@ export interface SettingsRow {
 export function listConversations(): ConversationRow[] {
   return db
     .prepare(
-      `SELECT id, title, created_at, updated_at
+      `SELECT id, title, created_at, updated_at, memory_enabled
        FROM conversations
        WHERE user_id = 'default'
        ORDER BY updated_at DESC`
@@ -48,12 +49,40 @@ export function createConversation(title = 'New Conversation'): ConversationRow 
     `INSERT INTO conversations (id, user_id, title) VALUES (?, 'default', ?)`
   ).run(id, title);
   return db
-    .prepare(`SELECT id, title, created_at, updated_at FROM conversations WHERE id = ?`)
+    .prepare(`SELECT id, title, created_at, updated_at, memory_enabled FROM conversations WHERE id = ?`)
     .get(id) as unknown as ConversationRow;
+}
+
+export function setConversationMemoryEnabled(
+  id: string,
+  enabled: boolean
+): ConversationRow | null {
+  db.prepare(
+    `UPDATE conversations SET memory_enabled = ?, updated_at = datetime('now') WHERE id = ?`
+  ).run(enabled ? 1 : 0, id);
+  return (
+    (db
+      .prepare(`SELECT id, title, created_at, updated_at, memory_enabled FROM conversations WHERE id = ?`)
+      .get(id) as unknown as ConversationRow | undefined) ?? null
+  );
 }
 
 export function deleteConversation(id: string): void {
   db.prepare(`DELETE FROM conversations WHERE id = ?`).run(id);
+}
+
+export function forgetLastTurn(conversationId: string): void {
+  // A turn is the most recent user message and any assistant reply after it.
+  const lastUser = db
+    .prepare(
+      `SELECT rowid FROM messages WHERE conversation_id = ? AND role = 'user' ORDER BY rowid DESC LIMIT 1`
+    )
+    .get(conversationId) as { rowid: number } | undefined;
+  if (!lastUser) return;
+  db.prepare(`DELETE FROM messages WHERE conversation_id = ? AND rowid >= ?`).run(
+    conversationId,
+    lastUser.rowid
+  );
 }
 
 export function getMessages(conversationId: string): MessageRow[] {
@@ -173,15 +202,27 @@ export function updateSettings(
   return getSettings();
 }
 
-export function buildMemoryContext(): string {
-  const memories = listMemories().slice(0, 20);
+export function buildMemoryContext(query = '', enabled = true): string {
+  if (!enabled) return '';
+  const tokens = new Set(query.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
+  const memories = listMemories()
+    .map((memory) => {
+      const relevance = [...tokens].filter((token) =>
+        memory.content.toLowerCase().includes(token)
+      ).length;
+      return { memory, score: (memory.category === 'pinned' ? 100 : 0) + relevance };
+    })
+    .filter((item) => item.score > 0)
+    .sort((a, b) => b.score - a.score || b.memory.updated_at.localeCompare(a.memory.updated_at))
+    .slice(0, 8)
+    .map((item) => item.memory);
   const settings = getSettings();
   const lines: string[] = [];
   if (settings.personality) {
     lines.push(`Personality style: ${settings.personality}`);
   }
   if (memories.length > 0) {
-    lines.push('Known user facts & preferences:');
+    lines.push('Relevant user facts & preferences:');
     for (const m of memories) {
       lines.push(`- [${m.category}] ${m.content}`);
     }

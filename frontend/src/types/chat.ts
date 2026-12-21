@@ -13,6 +13,7 @@ export interface Conversation {
   title: string;
   created_at: string;
   updated_at: string;
+  memory_enabled: number;
 }
 
 export interface MemoryItem {

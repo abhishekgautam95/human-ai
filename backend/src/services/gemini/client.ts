@@ -29,7 +29,8 @@ export async function generateChatReply(
   message: string,
   history: HistoryItem[],
   language: string,
-  imageBase64?: string
+  imageBase64?: string,
+  memoryEnabled = true
 ): Promise<{ reply: string; model: string }> {
   const client = getClient();
 
@@ -57,7 +58,7 @@ export async function generateChatReply(
     },
   ];
 
-  const memoryContext = buildMemoryContext();
+  const memoryContext = buildMemoryContext(message, memoryEnabled);
   const systemInstruction = [
     BASE_SYSTEM_INSTRUCTION,
     `Preferred language: ${language}.`,

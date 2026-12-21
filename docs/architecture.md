@@ -24,7 +24,7 @@ In development, Vite (`localhost:5173`) proxies `/api` HTTP and WebSocket (`ws: 
   - `AvatarCanvas.tsx` renders either a `@pixiv/three-vrm` model or a procedural 3D humanoid bust with blinking, head/eye motion, and mouth movement driven by `PcmPlayer.getVolume()`.
 - **Voice (`hooks/useLiveVoice.ts`, `utils/audio.ts`, `public/pcm-processor.js`)**:
   - `pcm-processor.js` captures mic audio and downsamples to `16 kHz` 16-bit little-endian mono PCM in `100 ms` (`1600`-sample) chunks.
-  - `PcmPlayer` decodes incoming `24 kHz` PCM chunks, routes them through an `AnalyserNode` for real-time RMS volume (`getVolume()`), and supports instant queue clearing on `interrupted`.
+  - `PcmPlayer` decodes incoming `24 kHz` PCM chunks, routes them through an `AnalyserNode` for real-time RMS volume, and on barge-in stops every scheduled source and resets analyser state so lip sync/rings return to neutral immediately.
 - **Vision (`components/Camera/CameraPanel.tsx`)**:
   - Webcam is strictly user-activated. Frames are resized to max `640px` width and compressed to JPEG (`0.75`) on an offscreen `<canvas>` only when attached to chat or streamed during an active voice session.
   - Uses the browser's `FaceDetector` API when available for local face count display.
@@ -36,9 +36,9 @@ In development, Vite (`localhost:5173`) proxies `/api` HTTP and WebSocket (`ws: 
   - Uses `@google/genai` with `gemini-3.5-flash-lite` (configurable via `GEMINI_TEXT_MODEL`).
   - Injects preferred language, personality, and up to 20 saved memories from `buildMemoryContext()` into `systemInstruction`.
 - **Gemini Live Proxy (`services/voice/liveSession.ts`)**:
-  - Initializes `GoogleGenAI` with `httpOptions: { apiVersion: 'v1beta' }` and connects to `gemini-4-live` (configurable via `GEMINI_LIVE_MODEL`).
+  - Initializes `GoogleGenAI` with `httpOptions: { apiVersion: 'v1beta' }` and connects to `gemini-4-live` (configurable via `GEMINI_LIVE_MODEL`). Browser origin is allow-listed before a session is created and the upstream session closes on client close/error.
   - Bridges browser WebSocket messages (`audio`, `video`, `audioStreamEnd`, `text`, `close`) to `session.sendRealtimeInput()` and forwards server audio, transcriptions, `interrupted`, `turnComplete`, and `goAway` events back to the client.
   - Closes the upstream Gemini Live session immediately when the client WebSocket disconnects.
 - **Database (`database/db.ts`, `services/memory/memoryService.ts`)**:
-  - Uses Node.js 24 built-in `node:sqlite` (`DatabaseSync`) with `WAL` mode and foreign keys enabled.
+  - Uses Node.js 24 built-in `node:sqlite` (`DatabaseSync`) with `WAL` mode and foreign keys enabled. Context injection uses only pinned/relevant top-K memories (max eight), and each conversation can disable memory injection.
   - Tables: `users`, `conversations`, `messages`, `memories`, `settings`.

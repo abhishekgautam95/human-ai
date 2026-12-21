@@ -53,6 +53,21 @@ export async function deleteConversation(id: string): Promise<void> {
   await fetch(`${API_BASE}/conversations/${id}`, { method: 'DELETE' });
 }
 
+export async function setConversationMemory(id: string, enabled: boolean): Promise<Conversation> {
+  const res = await fetch(`${API_BASE}/conversations/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ memory_enabled: enabled }),
+  });
+  if (!res.ok) throw new Error('Failed to update conversation memory');
+  return ((await res.json()) as { conversation: Conversation }).conversation;
+}
+
+export async function forgetLastTurn(id: string): Promise<void> {
+  const res = await fetch(`${API_BASE}/conversations/${id}/last-turn`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to forget the last turn');
+}
+
 export async function fetchMessages(conversationId: string): Promise<ChatMessage[]> {
   const res = await fetch(`${API_BASE}/conversations/${conversationId}/messages`);
   if (!res.ok) throw new Error('Failed to load messages');

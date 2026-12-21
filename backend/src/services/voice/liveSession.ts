@@ -141,9 +141,11 @@ export async function attachLiveSession(
         },
         onerror: (err) => {
           logger.error(err, 'Gemini Live session error');
+          const message = err.message || 'Gemini Live connection error';
           sendJson(clientWs, {
             type: 'error',
-            message: err.message || 'Gemini Live connection error',
+            message,
+            code: /429|quota|resource.?exhausted/i.test(message) ? 'quota' : 'upstream',
           });
         },
         onclose: (event) => {

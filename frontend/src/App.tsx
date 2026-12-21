@@ -13,9 +13,11 @@ import {
   fetchHealth,
   fetchMessages,
   fetchSettings,
+  forgetLastTurn,
   saveConversationMessage,
   saveSettings,
   sendChatMessage,
+  setConversationMemory,
 } from './services/api';
 import type { ChatMessage, Conversation, HealthStatus } from './types/chat';
 
@@ -156,6 +158,31 @@ export default function App() {
         : isLoading || voiceState === 'connecting'
           ? 'thinking'
           : 'idle';
+  const activeConversation = conversations.find((conversation) => conversation.id === activeConvId);
+  const memoryEnabled = activeConversation?.memory_enabled !== 0;
+
+  async function toggleConversationMemory() {
+    if (!activeConvId) return;
+    try {
+      const conversation = await setConversationMemory(activeConvId, !memoryEnabled);
+      setConversations((previous) => previous.map((item) => item.id === conversation.id ? conversation : item));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not update memory');
+    }
+  }
+
+  async function handleForgetLastTurn() {
+    if (!activeConvId) return;
+    try {
+      await forgetLastTurn(activeConvId);
+      setMessages((previous) => {
+        const lastUser = previous.map((message) => message.role).lastIndexOf('user');
+        return lastUser >= 0 ? previous.slice(0, lastUser) : previous;
+      });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not forget the last turn');
+    }
+  }
 
   async function handleSelectConversation(id: string) {
     setActiveConvId(id);
@@ -321,6 +348,17 @@ export default function App() {
             <span>
               Lang: <strong className="font-medium capitalize text-slate-200">{language}</strong>
             </span>
+            {activeConvId && (
+              <>
+                <span className="text-slate-700">|</span>
+                <button type="button" onClick={() => void toggleConversationMemory()} className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400">
+                  Memory: {memoryEnabled ? 'On' : 'Off'}
+                </button>
+                <button type="button" onClick={() => void handleForgetLastTurn()} className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400">
+                  Forget last turn
+                </button>
+              </>
+            )}
           </div>
           <div className="flex gap-2 md:hidden">
             <button

@@ -8,6 +8,7 @@ import {
   type ChangeEvent,
 } from 'react';
 import type { AvatarExpression, AvatarStatus } from './AvatarCanvas';
+import type { AvatarMode } from './AvatarProvider';
 
 const AvatarCanvas = lazy(() =>
   import('./AvatarCanvas').then((m) => ({ default: m.AvatarCanvas }))
@@ -32,7 +33,7 @@ export function AvatarStage({
     }
   }, [detectedExpression]);
   const [vrmUrl, setVrmUrl] = useState<string | null>(null);
-  const [mode, setMode] = useState<'vrm' | 'procedural'>('procedural');
+  const [mode, setMode] = useState<AvatarMode>('procedural');
   const [vrmError, setVrmError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
@@ -95,7 +96,7 @@ export function AvatarStage({
             onClick={() => fileInputRef.current?.click()}
             className="rounded-lg border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-[11px] text-zinc-300 hover:bg-zinc-800"
           >
-            {mode === 'vrm' ? 'Change .vrm' : 'Load .vrm'}
+          {mode === 'vrm' ? 'Change .vrm' : 'Load .vrm'}
           </button>
         </div>
       </div>

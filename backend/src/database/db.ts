@@ -22,6 +22,7 @@ db.exec(`
     id TEXT PRIMARY KEY,
     user_id TEXT NOT NULL DEFAULT 'default',
     title TEXT NOT NULL,
+    memory_enabled INTEGER NOT NULL DEFAULT 1,
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now')),
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -65,4 +66,11 @@ const settingsCols = db
   .all() as Array<{ name: string }>;
 if (!settingsCols.some((c) => c.name === 'voice_name')) {
   db.exec(`ALTER TABLE settings ADD COLUMN voice_name TEXT NOT NULL DEFAULT 'Kore'`);
+}
+
+const conversationCols = db
+  .prepare(`PRAGMA table_info(conversations)`)
+  .all() as Array<{ name: string }>;
+if (!conversationCols.some((c) => c.name === 'memory_enabled')) {
+  db.exec(`ALTER TABLE conversations ADD COLUMN memory_enabled INTEGER NOT NULL DEFAULT 1`);
 }
