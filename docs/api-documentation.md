@@ -16,6 +16,9 @@ Returns server status and Gemini configuration state.
   "service": "human-ai-backend",
   "geminiConfigured": true,
   "model": "gemini-3.5-flash-lite",
+  "ollamaConfigured": false,
+  "ollamaModel": null,
+  "ollamaFallbackEnabled": false,
   "timestamp": "2026-12-20T18:30:00.000Z"
 }
 ```
@@ -45,9 +48,13 @@ Sends a user message (and optional camera JPEG frame) to Gemini and persists bot
 ```json
 {
   "reply": "You are holding a coffee mug.",
-  "model": "gemini-3.5-flash-lite"
+  "model": "gemini-3.5-flash-lite",
+  "provider": "gemini",
+  "fallback": false
 }
 ```
+
+When `OLLAMA_MODEL` is configured, `POST /api/chat` uses Ollama if `GEMINI_API_KEY` is unset (and falls back on Gemini errors when `OLLAMA_FALLBACK_ENABLED=true`), returning `"provider": "ollama"` and `"fallback": true`.
 
 **Errors:**
 - `400 Bad Request` — Empty or missing `message`.

@@ -29,12 +29,17 @@ In development, Vite (`localhost:5173`) proxies `/api` HTTP and WebSocket (`ws: 
   - Webcam is strictly user-activated. Frames are resized to max `640px` width and compressed to JPEG (`0.75`) on an offscreen `<canvas>` only when attached to chat or streamed during an active voice session.
   - Uses the browser's `FaceDetector` API when available for local face count display.
 - **Memory & Settings (`components/Settings/`)**:
-  - `MemoryModal.tsx` manages saved user facts/preferences; `SettingsModal.tsx` manages preferred language and AI personality.
+  - `MemoryModal.tsx` manages saved user facts/preferences; `SettingsModal.tsx` manages preferred language, AI personality, and Gemini Live preset voice.
+- **Chat (`components/Chat/`)**:
+  - `ChatPanel.tsx` renders assistant replies through a zero-dependency, XSS-safe `MarkdownContent.tsx` component (`utils/markdown.ts`) supporting headings, emphasis, lists, blockquotes, safe `http/https` links, inline code, and fenced code blocks with copy buttons.
 
 ### Backend (`backend/src/`)
 - **Gemini Text & Vision (`services/gemini/client.ts`)**:
   - Uses `@google/genai` with `gemini-3.5-flash-lite` (configurable via `GEMINI_TEXT_MODEL`).
-  - Injects preferred language, personality, and up to 20 saved memories from `buildMemoryContext()` into `systemInstruction`.
+  - Injects preferred language, personality, and up to 8 pinned/relevant saved memories from `buildMemoryContext()` into `systemInstruction`.
+- **Optional Local Ollama Fallback (`services/ollama/client.ts`)**:
+  - When `OLLAMA_MODEL` is set, `POST /api/chat` automatically uses Ollama if `GEMINI_API_KEY` is unset, and falls back on Gemini errors when `OLLAMA_FALLBACK_ENABLED=true`.
+  - Uses the same `buildMemoryContext()` and supports optional JPEG `images` payloads for vision-capable local models.
 - **Gemini Live Proxy (`services/voice/liveSession.ts`)**:
   - Initializes `GoogleGenAI` with `httpOptions: { apiVersion: 'v1beta' }` and connects to `gemini-4-live` (configurable via `GEMINI_LIVE_MODEL`). Browser origin is allow-listed before a session is created and the upstream session closes on client close/error.
   - Bridges browser WebSocket messages (`audio`, `video`, `audioStreamEnd`, `text`, `close`) to `session.sendRealtimeInput()` and forwards server audio, transcriptions, `interrupted`, `turnComplete`, and `goAway` events back to the client.

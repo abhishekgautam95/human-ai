@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ChatMessage } from '../../types/chat';
+import { MarkdownContent } from './MarkdownContent';
 
 interface ChatPanelProps {
   messages: ChatMessage[];
@@ -49,13 +50,17 @@ export function ChatPanel({
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-indigo-600 text-white'
+                    ? 'bg-indigo-600 text-white whitespace-pre-wrap'
                     : 'border border-zinc-800 bg-zinc-900 text-zinc-100'
                 }`}
               >
-                {msg.content}
+                {msg.role === 'assistant' ? (
+                  <MarkdownContent content={msg.content} />
+                ) : (
+                  msg.content
+                )}
               </div>
             </div>
           ))

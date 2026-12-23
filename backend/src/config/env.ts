@@ -13,6 +13,9 @@ export const env = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiTextModel: process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
   geminiLiveModel: process.env.GEMINI_LIVE_MODEL || 'gemini-4-live',
+  ollamaBaseUrl: (process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434').replace(/\/+$/, ''),
+  ollamaModel: (process.env.OLLAMA_MODEL || '').trim(),
+  ollamaFallbackEnabled: process.env.OLLAMA_FALLBACK_ENABLED === 'true',
   databasePath: process.env.DATABASE_PATH || '../database/human_ai.db',
 };
 
@@ -27,4 +30,14 @@ export function isGeminiConfigured(): boolean {
     Boolean(env.geminiApiKey) &&
     env.geminiApiKey !== 'your_gemini_api_key_here'
   );
+}
+
+export function isOllamaConfigured(): boolean {
+  if (!env.ollamaModel) return false;
+  try {
+    const url = new URL(env.ollamaBaseUrl);
+    return url.protocol === 'http:' || url.protocol === 'https:';
+  } catch {
+    return false;
+  }
 }

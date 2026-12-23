@@ -11,8 +11,15 @@
 | **Phase 6** | Vision System | Complete | Added user-controlled webcam preview, local `FaceDetector`, JPEG frame compression, and Visual Q&A in chat and voice. |
 | **Phase 7** | Integration & Optimization | Complete | Lazy-loaded 3D avatar chunking, chat auto-scroll, documentation, and GitHub push. |
 
-## Post-MVP Ideas
-- Preset voice selector (`gemini-4-live` voices) in Settings
-- Markdown & code-block rendering in `ChatPanel`
-- Automatic sentiment-driven avatar expressions
-- Local fallback AI via Ollama
+## Post-MVP Progress
+- [x] Preset voice selector (`gemini-4-live` voices) in Settings
+- [x] Automatic sentiment-driven avatar expressions (text chat & live voice transcripts)
+- [x] Markdown & code-block rendering in `ChatPanel` (zero-dependency safe renderer with copy button)
+- [x] Local fallback AI via Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_FALLBACK_ENABLED`)
+- [x] Hardening, per-conversation memory toggle, Forget Last Turn, and mobile-accessible memory controls
+- [x] Backend unit tests for validation, memory ranking/toggling, and Ollama fallback
+
+## Deferred / Future Milestones
+- WebRTC real-human streaming avatar provider (adapter interface defined in `frontend/src/components/Avatar/AvatarProvider.ts`)
+- Formal brand system (palette, typography, voice guidelines — see `brand.md`)
+- Optional bundled/licensed `.vrm` starter model (see `assets/avatars/README.md`)

@@ -1,5 +1,7 @@
 import type { FastifyInstance } from 'fastify';
+import { env, isGeminiConfigured, isOllamaConfigured } from '../config/env.js';
 import { generateChatReply, type HistoryItem } from '../services/gemini/client.js';
+import { generateOllamaReply } from '../services/ollama/client.js';
 import { addMessage } from '../services/memory/memoryService.js';
 import { db } from '../database/db.js';
 import {
@@ -34,17 +36,39 @@ export async function chatRoutes(app: FastifyInstance) {
       return reply.status(413).send({ error: 'Camera frame is invalid or exceeds the 1 MiB limit' });
     }
 
-    try {
-      const memoryEnabled = conversationId
-        ? (db.prepare(`SELECT memory_enabled FROM conversations WHERE id = ?`).get(conversationId) as { memory_enabled?: number } | undefined)?.memory_enabled !== 0
-        : true;
-      const result = await generateChatReply(message, history, language, imageBase64, memoryEnabled);
+    const memoryEnabled = conversationId
+      ? (db.prepare(`SELECT memory_enabled FROM conversations WHERE id = ?`).get(conversationId) as { memory_enabled?: number } | undefined)?.memory_enabled !== 0
+      : true;
+
+    const persistTurn = (assistantReply: string) => {
       if (conversationId) {
         addMessage(conversationId, 'user', message, 'text');
-        addMessage(conversationId, 'assistant', result.reply, 'text');
+        addMessage(conversationId, 'assistant', assistantReply, 'text');
       }
-      return reply.send(result);
+    };
+
+    try {
+      if (!isGeminiConfigured() && isOllamaConfigured()) {
+        const result = await generateOllamaReply(message, history, language, imageBase64, memoryEnabled);
+        persistTurn(result.reply);
+        return reply.send({ ...result, fallback: true });
+      }
+
+      const result = await generateChatReply(message, history, language, imageBase64, memoryEnabled);
+      persistTurn(result.reply);
+      return reply.send({ ...result, provider: 'gemini', fallback: false });
     } catch (err) {
+      if (env.ollamaFallbackEnabled && isOllamaConfigured()) {
+        request.log.warn(err, 'Gemini chat failed; falling back to local Ollama');
+        try {
+          const fallbackResult = await generateOllamaReply(message, history, language, imageBase64, memoryEnabled);
+          persistTurn(fallbackResult.reply);
+          return reply.send({ ...fallbackResult, fallback: true });
+        } catch (ollamaErr) {
+          request.log.error(ollamaErr, 'Ollama fallback also failed');
+        }
+      }
+
       request.log.error(err, 'Gemini chat generation failed');
       const status =
         err instanceof Error && err.message.includes('not configured')

@@ -35,5 +35,8 @@ export interface HealthStatus {
   service: string;
   geminiConfigured: boolean;
   model: string;
+  ollamaConfigured?: boolean;
+  ollamaModel?: string | null;
+  ollamaFallbackEnabled?: boolean;
   timestamp: string;
 }

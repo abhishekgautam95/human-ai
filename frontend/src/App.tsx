@@ -105,6 +105,9 @@ export default function App() {
           timestamp: new Date().toISOString(),
         },
       ]);
+      if (role === 'assistant') {
+        setDetectedExpression(inferExpression(content));
+      }
       if (activeConvId) {
         void saveConversationMessage(activeConvId, role, content, 'voice').then(() =>
           refreshConversations()
@@ -321,7 +324,7 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex flex-1 flex-col overflow-hidden p-4 md:p-6">
-        <header className="mb-4 flex items-center justify-between">
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-950/35 px-3 py-1 text-xs">
             <span
               className={`h-2 w-2 rounded-full ${
@@ -329,7 +332,9 @@ export default function App() {
                   ? 'bg-red-500'
                   : health?.geminiConfigured
                     ? 'pulse-dot bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]'
-                    : 'bg-amber-500'
+                    : health?.ollamaConfigured
+                      ? 'pulse-dot bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.8)]'
+                      : 'bg-amber-500'
               }`}
             />
             <span className="text-slate-300">
@@ -337,7 +342,9 @@ export default function App() {
                 ? 'Backend offline'
                 : health?.geminiConfigured
                   ? `Connected (${health.model})`
-                  : 'Backend online (GEMINI_API_KEY not set)'}
+                  : health?.ollamaConfigured && health.ollamaModel
+                    ? `Local Ollama (${health.ollamaModel})`
+                    : 'Backend online (no AI model configured)'}
             </span>
           </div>
           <div className="hidden items-center gap-3 text-xs text-slate-400 sm:flex">
@@ -360,7 +367,7 @@ export default function App() {
               </>
             )}
           </div>
-          <div className="flex gap-2 md:hidden">
+          <div className="flex flex-wrap gap-2 md:hidden">
             <button
               type="button"
               onClick={() => setMemoryOpen(true)}
@@ -376,6 +383,24 @@ export default function App() {
               Settings
             </button>
           </div>
+          {activeConvId && (
+            <div className="flex w-full items-center gap-2 sm:hidden">
+              <button
+                type="button"
+                onClick={() => void toggleConversationMemory()}
+                className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                Memory: {memoryEnabled ? 'On' : 'Off'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleForgetLastTurn()}
+                className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400"
+              >
+                Forget last turn
+              </button>
+            </div>
+          )}
         </header>
 
         <div className="grid flex-1 grid-cols-1 gap-4 overflow-hidden lg:grid-cols-12">
