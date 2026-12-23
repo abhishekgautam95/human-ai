@@ -22,6 +22,8 @@ export function VoiceControls({
   onToggleMute,
 }: VoiceControlsProps) {
   const isActive = voiceState !== 'off';
+  const isLive = voiceState === 'listening' || voiceState === 'speaking';
+  const isFailed = voiceState === 'error' || voiceState === 'quota';
 
   return (
     <div className="mt-4 rounded-2xl border border-[#1e2433] bg-[#121622] p-4 shadow-lg shadow-black/20">
@@ -33,9 +35,9 @@ export function VoiceControls({
               className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                 voiceState === 'off'
                   ? 'border-zinc-800 bg-zinc-900 text-zinc-400'
-                  : voiceState === 'connecting'
-                    ? 'border-amber-800/60 bg-amber-950/40 text-amber-300'
-                    : muted
+                  : voiceState === 'error'
+                    ? 'border-red-800/60 bg-red-950/40 text-red-300'
+                    : voiceState === 'connecting' || voiceState === 'quota' || muted
                       ? 'border-amber-800/60 bg-amber-950/40 text-amber-300'
                       : 'border-emerald-800/60 bg-emerald-950/50 text-emerald-300'
               }`}
@@ -44,15 +46,15 @@ export function VoiceControls({
                 ? 'Off'
                 : voiceState === 'connecting'
                   ? 'Connecting'
-                  : muted
-                    ? 'Muted'
-                    : voiceState === 'quota'
-                      ? 'Quota reached'
-                      : voiceState === 'error'
-                        ? 'Error'
+                  : voiceState === 'quota'
+                    ? 'Quota reached'
+                    : voiceState === 'error'
+                      ? 'Error'
+                      : muted
+                        ? 'Muted'
                         : voiceState === 'speaking'
-                      ? 'Speaking'
-                      : 'Ready · Listening'}
+                          ? 'Speaking'
+                          : 'Ready · Listening'}
             </span>
           </div>
           <p className="mt-0.5 text-[11px] text-zinc-400">
@@ -67,7 +69,7 @@ export function VoiceControls({
         </div>
 
         <div className="flex items-center gap-2">
-          {isActive && (
+          {isLive && (
             <button
               type="button"
               onClick={onToggleMute}
@@ -81,7 +83,7 @@ export function VoiceControls({
             </button>
           )}
 
-          {!isActive || voiceState === 'error' || voiceState === 'quota' ? (
+          {!isActive || isFailed ? (
             <button
               type="button"
               onClick={onStart}
@@ -101,7 +103,7 @@ export function VoiceControls({
         </div>
       </div>
 
-      {isActive && !muted && (
+      {isLive && !muted && (
         <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#1e2433] pt-2.5">
           <div className="flex h-5 items-center gap-1">
             <span className="wave-bar w-1 rounded-full bg-emerald-400" style={{ animationDelay: '0s' }} />

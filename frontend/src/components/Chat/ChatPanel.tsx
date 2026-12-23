@@ -57,7 +57,19 @@ export function ChatPanel({
                 }`}
               >
                 {msg.role === 'assistant' ? (
-                  <MarkdownContent content={msg.content} />
+                  <>
+                    <MarkdownContent content={msg.content} />
+                    {(msg.source === 'voice' || msg.provider === 'ollama') && (
+                      <div className="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500">
+                        {msg.source === 'voice' && <span>Voice</span>}
+                        {msg.provider === 'ollama' && (
+                          <span className="rounded bg-cyan-950/60 px-1.5 py-0.5 text-cyan-300 border border-cyan-800/50">
+                            Local · {msg.model || 'ollama'}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   msg.content
                 )}

@@ -20,15 +20,26 @@ export async function sendChatMessage(
   language: string,
   conversationId?: string,
   imageBase64?: string
-): Promise<{ reply: string; model: string }> {
+): Promise<{ reply: string; model: string; provider?: 'gemini' | 'ollama'; fallback?: boolean }> {
   const res = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, history, language, conversationId, imageBase64 }),
   });
-  const data = (await res.json()) as { reply?: string; model?: string; error?: string };
+  const data = (await res.json()) as {
+    reply?: string;
+    model?: string;
+    provider?: 'gemini' | 'ollama';
+    fallback?: boolean;
+    error?: string;
+  };
   if (!res.ok) throw new Error(data.error || `Chat request failed (${res.status})`);
-  return { reply: data.reply ?? '', model: data.model ?? 'gemini' };
+  return {
+    reply: data.reply ?? '',
+    model: data.model ?? 'gemini',
+    provider: data.provider,
+    fallback: data.fallback,
+  };
 }
 
 export async function fetchConversations(): Promise<Conversation[]> {
@@ -50,7 +61,8 @@ export async function createConversation(title?: string): Promise<Conversation> 
 }
 
 export async function deleteConversation(id: string): Promise<void> {
-  await fetch(`${API_BASE}/conversations/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_BASE}/conversations/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete conversation');
 }
 
 export async function setConversationMemory(id: string, enabled: boolean): Promise<Conversation> {
@@ -136,7 +148,8 @@ export async function updateMemory(
 }
 
 export async function deleteMemory(id: string): Promise<void> {
-  await fetch(`${API_BASE}/memories/${id}`, { method: 'DELETE' });
+  const res = await fetch(`${API_BASE}/memories/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('Failed to delete memory');
 }
 
 export async function fetchSettings(): Promise<UserSettings> {

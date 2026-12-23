@@ -234,12 +234,14 @@ export default function App() {
       const history = messages.map(({ role, content }) => ({ role, content }));
       const frame =
         cameraActive && attachCamera ? (captureFrameRef.current?.() ?? undefined) : undefined;
-      const { reply } = await sendChatMessage(text, history, language, convId, frame);
+      const { reply, model, provider } = await sendChatMessage(text, history, language, convId, frame);
       const assistantMsg: ChatMessage = {
         id: crypto.randomUUID(),
         role: 'assistant',
         content: reply,
         source: 'text',
+        provider,
+        model,
         timestamp: new Date().toISOString(),
       };
       setMessages((prev) => [...prev, assistantMsg]);
@@ -448,7 +450,9 @@ export default function App() {
         onLanguageChange={setLanguage}
         onPersonalityChange={setPersonality}
         onVoiceNameChange={setVoiceName}
-        onSave={() => void saveSettings(language, personality, voiceName)}
+        onSave={async () => {
+          await saveSettings(language, personality, voiceName);
+        }}
         onClose={() => setSettingsOpen(false)}
       />
     </div>

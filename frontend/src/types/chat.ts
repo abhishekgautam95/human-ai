@@ -6,6 +6,8 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   source?: 'text' | 'voice';
+  provider?: 'gemini' | 'ollama';
+  model?: string;
 }
 
 export interface Conversation {

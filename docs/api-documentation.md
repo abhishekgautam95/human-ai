@@ -108,7 +108,7 @@ Browser connections must originate from an origin listed in `CORS_ORIGIN`; rejec
 ## 5. Memories
 
 - `GET /api/memories` — List all saved memories.
-- `POST /api/memories` — Create a memory (`{ "content": "...", "category": "fact" | "preference" | "context" }`).
+- `POST /api/memories` — Create a memory (`{ "content": "...", "category": "fact" | "preference" | "context" | "pinned" }`).
 - `PATCH /api/memories/:id` — Update a memory's `content` and/or `category`.
 - `DELETE /api/memories/:id` — Delete a memory.
 
