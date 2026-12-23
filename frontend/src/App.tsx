@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AvatarStage } from './components/Avatar/AvatarStage';
 import { CameraPanel } from './components/Camera/CameraPanel';
 import { ChatPanel } from './components/Chat/ChatPanel';
+import { ConversationSidebar } from './components/Chat/ConversationSidebar';
 import { MemoryModal } from './components/Settings/MemoryModal';
 import { SettingsModal } from './components/Settings/SettingsModal';
 import { VoiceControls } from './components/Voice/VoiceControls';
@@ -14,6 +15,7 @@ import {
   fetchMessages,
   fetchSettings,
   forgetLastTurn,
+  renameConversation,
   saveConversationMessage,
   saveSettings,
   setConversationMemory,
@@ -45,6 +47,7 @@ export default function App() {
   >('neutral');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [memoryOpen, setMemoryOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [cameraActive, setCameraActive] = useState(false);
   const [attachCamera, setAttachCamera] = useState(true);
   const captureFrameRef = useRef<(() => string | null) | null>(null);
@@ -211,6 +214,42 @@ export default function App() {
     setConversations((prev) => [conv, ...prev]);
   }
 
+  async function handleRenameConversation(id: string, title: string) {
+    try {
+      const updated = await renameConversation(id, title);
+      setConversations((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rename conversation');
+    }
+  }
+
+  function handleExportConversation() {
+    if (!activeConversation || messages.length === 0) return;
+    const lines = [
+      `# ${activeConversation.title}`,
+      '',
+      ...messages.flatMap((msg) => [
+        `## ${msg.role === 'user' ? 'You' : 'HUMAN AI'}${msg.source === 'voice' ? ' (Voice)' : ''}`,
+        '',
+        msg.content,
+        '',
+      ]),
+    ];
+    const blob = new Blob([lines.join('\n')], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    const safeName = activeConversation.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'conversation';
+    link.href = url;
+    link.download = `${safeName}.md`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function handleDeleteConversation(id: string) {
     await deleteConversation(id);
     const remaining = conversations.filter((c) => c.id !== id);
@@ -309,73 +348,43 @@ export default function App() {
 
   return (
     <div className="flex h-screen bg-[#0b0d14] text-slate-200">
-      {/* Sidebar */}
+      {/* Desktop Sidebar */}
       <aside className="hidden w-64 flex-col border-r border-[#1e2433] bg-[#0f121a] p-4 md:flex">
-        <div className="flex items-center justify-between">
-          <h1 className="text-base font-semibold tracking-tight text-zinc-100">HUMAN AI</h1>
-          <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-0.5 text-[10px] text-zinc-400">
-            MVP
-          </span>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => void handleNewConversation()}
-          className="mt-4 rounded-xl border border-zinc-800 bg-zinc-900/70 px-3 py-2 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-900"
-        >
-          + New Conversation
-        </button>
-
-        <div className="mt-4 flex-1 space-y-1 overflow-y-auto">
-          {conversations.length === 0 ? (
-            <p className="text-xs text-zinc-500">No saved conversations yet.</p>
-          ) : (
-            conversations.map((conv) => (
-              <div
-                key={conv.id}
-                className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
-                  conv.id === activeConvId
-                    ? 'bg-zinc-800/80 text-zinc-100'
-                    : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => void handleSelectConversation(conv.id)}
-                  className="flex-1 truncate text-left"
-                >
-                  {conv.title}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleDeleteConversation(conv.id)}
-                  title="Delete conversation"
-                  className="ml-2 hidden text-[10px] text-zinc-500 hover:text-red-400 group-hover:inline"
-                >
-                  Del
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-
-        <div className="mt-3 space-y-2">
-          <button
-            type="button"
-            onClick={() => setMemoryOpen(true)}
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900"
-          >
-            Memories
-          </button>
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-left text-xs text-zinc-300 hover:bg-zinc-900"
-          >
-            Settings
-          </button>
-        </div>
+        <ConversationSidebar
+          conversations={conversations}
+          activeConvId={activeConvId}
+          onSelect={(id) => void handleSelectConversation(id)}
+          onNew={() => void handleNewConversation()}
+          onRename={handleRenameConversation}
+          onDelete={(id) => void handleDeleteConversation(id)}
+          onOpenMemories={() => setMemoryOpen(true)}
+          onOpenSettings={() => setSettingsOpen(true)}
+        />
       </aside>
+
+      {/* Mobile Conversation Drawer */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 flex bg-black/70 md:hidden"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSidebarOpen(false);
+          }}
+        >
+          <aside className="flex h-full w-72 max-w-[85vw] flex-col border-r border-[#1e2433] bg-[#0f121a] p-4 shadow-2xl">
+            <ConversationSidebar
+              conversations={conversations}
+              activeConvId={activeConvId}
+              onSelect={(id) => void handleSelectConversation(id)}
+              onNew={() => void handleNewConversation()}
+              onRename={handleRenameConversation}
+              onDelete={(id) => void handleDeleteConversation(id)}
+              onOpenMemories={() => setMemoryOpen(true)}
+              onOpenSettings={() => setSettingsOpen(true)}
+              onCloseMobile={() => setSidebarOpen(false)}
+            />
+          </aside>
+        </div>
+      )}
 
       {/* Main Content */}
       <main className="flex flex-1 flex-col overflow-hidden p-4 md:p-6">
@@ -419,10 +428,25 @@ export default function App() {
                 <button type="button" onClick={() => void handleForgetLastTurn()} className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400">
                   Forget last turn
                 </button>
+                <button
+                  type="button"
+                  disabled={messages.length === 0}
+                  onClick={handleExportConversation}
+                  className="rounded-lg border border-zinc-700 px-2 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-40"
+                >
+                  Export .md
+                </button>
               </>
             )}
           </div>
           <div className="flex flex-wrap gap-2 md:hidden">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="rounded-lg border border-zinc-800 px-2.5 py-1 text-xs text-zinc-300"
+            >
+              Chats
+            </button>
             <button
               type="button"
               onClick={() => setMemoryOpen(true)}
@@ -439,7 +463,7 @@ export default function App() {
             </button>
           </div>
           {activeConvId && (
-            <div className="flex w-full items-center gap-2 sm:hidden">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:hidden">
               <button
                 type="button"
                 onClick={() => void toggleConversationMemory()}
@@ -453,6 +477,14 @@ export default function App() {
                 className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
                 Forget last turn
+              </button>
+              <button
+                type="button"
+                disabled={messages.length === 0}
+                onClick={handleExportConversation}
+                className="rounded-lg border border-zinc-700 px-2.5 py-1 text-[11px] text-zinc-300 focus-visible:ring-2 focus-visible:ring-cyan-400 disabled:opacity-40"
+              >
+                Export .md
               </button>
             </div>
           )}

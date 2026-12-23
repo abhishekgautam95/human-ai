@@ -67,6 +67,20 @@ export function setConversationMemoryEnabled(
   );
 }
 
+export function renameConversation(
+  id: string,
+  title: string
+): ConversationRow | null {
+  db.prepare(
+    `UPDATE conversations SET title = ?, updated_at = datetime('now') WHERE id = ?`
+  ).run(title, id);
+  return (
+    (db
+      .prepare(`SELECT id, title, created_at, updated_at, memory_enabled FROM conversations WHERE id = ?`)
+      .get(id) as unknown as ConversationRow | undefined) ?? null
+  );
+}
+
 export function deleteConversation(id: string): void {
   db.prepare(`DELETE FROM conversations WHERE id = ?`).run(id);
 }

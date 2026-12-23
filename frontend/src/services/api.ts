@@ -171,6 +171,16 @@ export async function setConversationMemory(id: string, enabled: boolean): Promi
   return ((await res.json()) as { conversation: Conversation }).conversation;
 }
 
+export async function renameConversation(id: string, title: string): Promise<Conversation> {
+  const res = await fetch(`${API_BASE}/conversations/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title }),
+  });
+  if (!res.ok) throw new Error('Failed to rename conversation');
+  return ((await res.json()) as { conversation: Conversation }).conversation;
+}
+
 export async function forgetLastTurn(id: string): Promise<void> {
   const res = await fetch(`${API_BASE}/conversations/${id}/last-turn`, { method: 'DELETE' });
   if (!res.ok) throw new Error('Failed to forget the last turn');

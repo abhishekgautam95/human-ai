@@ -24,7 +24,20 @@ export function ChatPanel({
   onStop,
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
+  const [copiedId, setCopiedId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+
+  async function handleCopyMessage(id: string, content: string) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId(id);
+      window.setTimeout(() => {
+        setCopiedId((prev) => (prev === id ? null : prev));
+      }, 1500);
+    } catch {
+      setCopiedId(null);
+    }
+  }
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -64,16 +77,23 @@ export function ChatPanel({
                   ) : (
                     <>
                       <MarkdownContent content={msg.content} />
-                      {(msg.source === 'voice' || msg.provider === 'ollama') && (
-                        <div className="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 text-[10px] text-zinc-500">
+                        <div className="flex items-center gap-2">
                           {msg.source === 'voice' && <span>Voice</span>}
                           {msg.provider === 'ollama' && (
-                            <span className="rounded bg-cyan-950/60 px-1.5 py-0.5 text-cyan-300 border border-cyan-800/50">
+                            <span className="rounded border border-cyan-800/50 bg-cyan-950/60 px-1.5 py-0.5 text-cyan-300">
                               Local · {msg.model || 'ollama'}
                             </span>
                           )}
                         </div>
-                      )}
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyMessage(msg.id, msg.content)}
+                          className="rounded px-1.5 py-0.5 text-[10px] text-zinc-500 transition hover:bg-zinc-800 hover:text-zinc-200"
+                        >
+                          {copiedId === msg.id ? 'Copied' : 'Copy'}
+                        </button>
+                      </div>
                     </>
                   )
                 ) : (

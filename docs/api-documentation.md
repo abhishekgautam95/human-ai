@@ -108,7 +108,7 @@ Browser connections must originate from an origin listed in `CORS_ORIGIN`; rejec
 - `DELETE /api/conversations/:id` — Delete a conversation and its messages.
 - `GET /api/conversations/:id/messages` — List messages for a conversation.
 - `POST /api/conversations/:id/messages` — Persist a message (`{ "role": "user" | "assistant", "content": "...", "source": "text" | "voice" }`).
-- `PATCH /api/conversations/:id` — Toggle per-conversation memory (`{ "memory_enabled": true | false }`).
+- `PATCH /api/conversations/:id` — Rename a conversation and/or toggle per-conversation memory (`{ "title"?: "...", "memory_enabled"?: true | false }`).
 - `DELETE /api/conversations/:id/last-turn` — Removes the latest user turn and its subsequent assistant replies.
 
 ---

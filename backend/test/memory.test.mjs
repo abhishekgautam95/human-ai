@@ -16,6 +16,7 @@ const {
   forgetLastTurn,
   getMessages,
   getSettings,
+  renameConversation,
   setConversationMemoryEnabled,
   updateSettings,
 } = await import('../dist/services/memory/memoryService.js');
@@ -49,6 +50,13 @@ test('setConversationMemoryEnabled persists per conversation', () => {
   assert.equal(conv.memory_enabled, 1);
   const updated = setConversationMemoryEnabled(conv.id, false);
   assert.equal(updated?.memory_enabled, 0);
+});
+
+test('renameConversation updates title and returns null for missing id', () => {
+  const conv = createConversation('Old title');
+  const renamed = renameConversation(conv.id, 'Renamed chat');
+  assert.equal(renamed?.title, 'Renamed chat');
+  assert.equal(renameConversation('missing-id', 'Nope'), null);
 });
 
 test('forgetLastTurn removes latest user turn and trailing assistant reply only', () => {

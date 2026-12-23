@@ -19,6 +19,7 @@
 - [x] Hardening, per-conversation memory toggle, Forget Last Turn, and mobile-accessible memory controls
 - [x] Backend unit tests for validation, memory ranking/toggling, and Ollama fallback (including NDJSON streaming)
 - [x] Token-by-token streaming text responses (`POST /api/chat/stream` SSE for Gemini & Ollama, with `Stop` button)
+- [x] Conversation search, inline rename, mobile conversation drawer, assistant message copy, and Markdown export
 
 ## Deferred / Future Milestones
 - WebRTC real-human streaming avatar provider (adapter interface defined in `frontend/src/components/Avatar/AvatarProvider.ts`)
