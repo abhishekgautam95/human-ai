@@ -17,7 +17,8 @@
 - [x] Markdown & code-block rendering in `ChatPanel` (zero-dependency safe renderer with copy button)
 - [x] Local fallback AI via Ollama (`OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_FALLBACK_ENABLED`)
 - [x] Hardening, per-conversation memory toggle, Forget Last Turn, and mobile-accessible memory controls
-- [x] Backend unit tests for validation, memory ranking/toggling, and Ollama fallback
+- [x] Backend unit tests for validation, memory ranking/toggling, and Ollama fallback (including NDJSON streaming)
+- [x] Token-by-token streaming text responses (`POST /api/chat/stream` SSE for Gemini & Ollama, with `Stop` button)
 
 ## Deferred / Future Milestones
 - WebRTC real-human streaming avatar provider (adapter interface defined in `frontend/src/components/Avatar/AvatarProvider.ts`)

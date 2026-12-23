@@ -12,7 +12,7 @@ process.env.OLLAMA_FALLBACK_ENABLED = 'true';
 
 const { db } = await import('../dist/database/db.js');
 const { isOllamaConfigured } = await import('../dist/config/env.js');
-const { generateOllamaReply } = await import('../dist/services/ollama/client.js');
+const { generateOllamaReply, streamOllamaReply } = await import('../dist/services/ollama/client.js');
 
 const originalFetch = globalThis.fetch;
 
@@ -69,4 +69,44 @@ test('generateOllamaReply throws a clear error on non-OK response', async () => 
     () => generateOllamaReply('hello', [], 'english', undefined, false),
     /Ollama request failed \(404\): model not found/
   );
+});
+
+test('streamOllamaReply parses NDJSON token chunks across boundaries', async () => {
+  const encoder = new TextEncoder();
+  const chunks = [
+    '{"message":{"content":"Hel"},"done":false}\n{"message":{"con',
+    'tent":"lo "},"done":false}\n{"message":{"content":"world"},"done":true}\n',
+  ];
+
+  globalThis.fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    assert.equal(body.stream, true);
+    const stream = new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
+      status: 200,
+      headers: { 'content-type': 'application/x-ndjson' },
+    });
+  };
+
+  const deltas = [];
+  const result = await streamOllamaReply(
+    'hi',
+    [],
+    'english',
+    (text) => deltas.push(text),
+    undefined,
+    false
+  );
+
+  assert.deepEqual(deltas, ['Hel', 'lo ', 'world']);
+  assert.deepEqual(result, {
+    reply: 'Hello world',
+    model: 'llama3.2',
+    provider: 'ollama',
+  });
 });

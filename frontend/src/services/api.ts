@@ -14,13 +14,20 @@ export async function fetchHealth(): Promise<HealthStatus> {
   return res.json() as Promise<HealthStatus>;
 }
 
+export interface ChatResult {
+  reply: string;
+  model: string;
+  provider?: 'gemini' | 'ollama';
+  fallback?: boolean;
+}
+
 export async function sendChatMessage(
   message: string,
   history: Pick<ChatMessage, 'role' | 'content'>[],
   language: string,
   conversationId?: string,
   imageBase64?: string
-): Promise<{ reply: string; model: string; provider?: 'gemini' | 'ollama'; fallback?: boolean }> {
+): Promise<ChatResult> {
   const res = await fetch(`${API_BASE}/chat`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -40,6 +47,95 @@ export async function sendChatMessage(
     provider: data.provider,
     fallback: data.fallback,
   };
+}
+
+export async function streamChatMessage(
+  message: string,
+  history: Pick<ChatMessage, 'role' | 'content'>[],
+  language: string,
+  onDelta: (text: string) => void,
+  conversationId?: string,
+  imageBase64?: string,
+  signal?: AbortSignal
+): Promise<ChatResult> {
+  const res = await fetch(`${API_BASE}/chat/stream`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message, history, language, conversationId, imageBase64 }),
+    signal,
+  });
+
+  if (!res.ok) {
+    let errorMsg = `Chat stream failed (${res.status})`;
+    try {
+      const errBody = (await res.json()) as { error?: string };
+      if (errBody.error) errorMsg = errBody.error;
+    } catch {
+      // ignore parse errors
+    }
+    throw new Error(errorMsg);
+  }
+
+  if (!res.body) {
+    throw new Error('Streaming response body was empty');
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let finalResult: ChatResult = { reply: '', model: 'gemini' };
+
+  const handleEvent = (line: string) => {
+    const trimmed = line.trim();
+    if (!trimmed.startsWith('data:')) return;
+    const jsonText = trimmed.slice(5).trim();
+    if (!jsonText) return;
+    const event = JSON.parse(jsonText) as {
+      type: 'delta' | 'done' | 'error';
+      text?: string;
+      reply?: string;
+      model?: string;
+      provider?: 'gemini' | 'ollama';
+      fallback?: boolean;
+      error?: string;
+    };
+    if (event.type === 'delta' && event.text) {
+      finalResult.reply += event.text;
+      onDelta(event.text);
+    } else if (event.type === 'done') {
+      finalResult = {
+        reply: event.reply ?? finalResult.reply,
+        model: event.model ?? finalResult.model,
+        provider: event.provider,
+        fallback: event.fallback,
+      };
+    } else if (event.type === 'error') {
+      throw new Error(event.error || 'Failed to stream response');
+    }
+  };
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let boundary = buffer.indexOf('\n\n');
+    while (boundary !== -1) {
+      const block = buffer.slice(0, boundary);
+      buffer = buffer.slice(boundary + 2);
+      for (const line of block.split('\n')) {
+        handleEvent(line);
+      }
+      boundary = buffer.indexOf('\n\n');
+    }
+  }
+  buffer += decoder.decode();
+  if (buffer.trim()) {
+    for (const line of buffer.split('\n')) {
+      handleEvent(line);
+    }
+  }
+
+  return finalResult;
 }
 
 export async function fetchConversations(): Promise<Conversation[]> {

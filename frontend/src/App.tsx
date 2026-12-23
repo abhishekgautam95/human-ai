@@ -16,8 +16,8 @@ import {
   forgetLastTurn,
   saveConversationMessage,
   saveSettings,
-  sendChatMessage,
   setConversationMemory,
+  streamChatMessage,
 } from './services/api';
 import type { ChatMessage, Conversation, HealthStatus } from './types/chat';
 
@@ -48,6 +48,13 @@ export default function App() {
   const [cameraActive, setCameraActive] = useState(false);
   const [attachCamera, setAttachCamera] = useState(true);
   const captureFrameRef = useRef<(() => string | null) | null>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, []);
 
   const refreshConversations = useCallback(async () => {
     try {
@@ -188,6 +195,7 @@ export default function App() {
   }
 
   async function handleSelectConversation(id: string) {
+    streamAbortRef.current?.abort();
     setActiveConvId(id);
     setError(null);
     const msgs = await fetchMessages(id);
@@ -195,6 +203,7 @@ export default function App() {
   }
 
   async function handleNewConversation() {
+    streamAbortRef.current?.abort();
     const conv = await createConversation('New Conversation');
     setActiveConvId(conv.id);
     setMessages([]);
@@ -217,8 +226,16 @@ export default function App() {
     }
   }
 
+  function handleStopStream() {
+    streamAbortRef.current?.abort();
+    streamAbortRef.current = null;
+    setIsLoading(false);
+  }
+
   async function handleSend(text: string) {
+    streamAbortRef.current?.abort();
     const convId = await ensureActiveConversation();
+    const history = messages.map(({ role, content }) => ({ role, content }));
     const userMsg: ChatMessage = {
       id: crypto.randomUUID(),
       role: 'user',
@@ -226,30 +243,66 @@ export default function App() {
       source: 'text',
       timestamp: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, userMsg]);
+    const assistantId = crypto.randomUUID();
+    const assistantPlaceholder: ChatMessage = {
+      id: assistantId,
+      role: 'assistant',
+      content: '',
+      source: 'text',
+      timestamp: new Date().toISOString(),
+    };
+
+    setMessages((prev) => [...prev, userMsg, assistantPlaceholder]);
     setError(null);
     setIsLoading(true);
 
+    const controller = new AbortController();
+    streamAbortRef.current = controller;
+    let receivedAny = false;
+
     try {
-      const history = messages.map(({ role, content }) => ({ role, content }));
       const frame =
         cameraActive && attachCamera ? (captureFrameRef.current?.() ?? undefined) : undefined;
-      const { reply, model, provider } = await sendChatMessage(text, history, language, convId, frame);
-      const assistantMsg: ChatMessage = {
-        id: crypto.randomUUID(),
-        role: 'assistant',
-        content: reply,
-        source: 'text',
-        provider,
-        model,
-        timestamp: new Date().toISOString(),
-      };
-      setMessages((prev) => [...prev, assistantMsg]);
+      const { reply, model, provider } = await streamChatMessage(
+        text,
+        history,
+        language,
+        (delta) => {
+          receivedAny = true;
+          setMessages((prev) =>
+            prev.map((msg) =>
+              msg.id === assistantId ? { ...msg, content: msg.content + delta } : msg
+            )
+          );
+        },
+        convId,
+        frame,
+        controller.signal
+      );
+      setMessages((prev) =>
+        prev.map((msg) =>
+          msg.id === assistantId
+            ? { ...msg, content: reply, provider, model }
+            : msg
+        )
+      );
       setDetectedExpression(inferExpression(reply));
       void refreshConversations();
     } catch (err) {
+      if (controller.signal.aborted) {
+        if (!receivedAny) {
+          setMessages((prev) => prev.filter((msg) => msg.id !== assistantId));
+        }
+        return;
+      }
+      if (!receivedAny) {
+        setMessages((prev) => prev.filter((msg) => msg.id !== assistantId));
+      }
       setError(err instanceof Error ? err.message : 'Failed to get response');
     } finally {
+      if (streamAbortRef.current === controller) {
+        streamAbortRef.current = null;
+      }
       setIsLoading(false);
     }
   }
@@ -436,6 +489,7 @@ export default function App() {
               attachCamera={attachCamera}
               onToggleAttachCamera={() => setAttachCamera((prev) => !prev)}
               onSend={handleSend}
+              onStop={handleStopStream}
             />
           </div>
         </div>

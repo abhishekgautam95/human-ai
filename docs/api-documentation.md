@@ -56,6 +56,14 @@ Sends a user message (and optional camera JPEG frame) to Gemini and persists bot
 
 When `OLLAMA_MODEL` is configured, `POST /api/chat` uses Ollama if `GEMINI_API_KEY` is unset (and falls back on Gemini errors when `OLLAMA_FALLBACK_ENABLED=true`), returning `"provider": "ollama"` and `"fallback": true`.
 
+### `POST /api/chat/stream`
+Same request body and validation as `POST /api/chat`, but responds with Server-Sent Events (`text/event-stream`):
+- `data: {"type":"delta","text":"..."}` — incremental token chunk
+- `data: {"type":"done","reply":"...","model":"...","provider":"gemini" | "ollama","fallback":false}` — full reply after persisting to SQLite
+- `data: {"type":"error","error":"..."}` — upstream error after headers were sent
+
+Supports client abort (`Stop` button) and falls back to Ollama if Gemini fails before emitting any tokens (when `OLLAMA_FALLBACK_ENABLED=true`).
+
 **Errors:**
 - `400 Bad Request` — Empty or missing `message`.
 - `503 Service Unavailable` — `GEMINI_API_KEY` not configured in `backend/.env`.

@@ -6,7 +6,7 @@ Human-Like Real-Time AI Companion powered by Google Gemini (`gemini-3.5-flash-li
 
 ## Features (MVP)
 
-- **Text & Multilingual Chat:** Fluent conversation in English, Hindi, and Hinglish with persistent history and safe Markdown/code-block rendering (copyable fenced code blocks).
+- **Text & Multilingual Chat:** Fluent conversation in English, Hindi, and Hinglish with token-by-token SSE streaming (with `Stop` button), persistent history, and safe Markdown/code-block rendering (copyable fenced code blocks).
 - **Optional Local Fallback (Ollama):** Set `OLLAMA_MODEL` (and optionally `OLLAMA_FALLBACK_ENABLED=true`) in `backend/.env` to run locally when Gemini is unset or unavailable.
 - **Real-Time Voice (Gemini Live):** Bidirectional `16 kHz` mic input (`AudioWorklet`) and `24 kHz` audio output over WebSockets, live captions, bounded reconnect backoff, visible quota/error state, and instant barge-in that stops all scheduled playback.
 - **Emotion-Aware 3D Human Avatar:** Lazy-loaded Three.js renderer supporting `.vrm` models (`@pixiv/three-vrm`) plus a built-in stylized humanoid fallback with blinking, eye movement, expressions (`Neutral`, `Smile`, `Surprised`) driven by both text and live voice replies, and audio-driven lip sync.

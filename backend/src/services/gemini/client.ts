@@ -25,15 +25,13 @@ function getClient(): GoogleGenAI {
   return aiClient;
 }
 
-export async function generateChatReply(
+function buildGeminiRequest(
   message: string,
   history: HistoryItem[],
   language: string,
   imageBase64?: string,
   memoryEnabled = true
-): Promise<{ reply: string; model: string }> {
-  const client = getClient();
-
+) {
   const userParts: Array<
     { text: string } | { inlineData: { data: string; mimeType: string } }
   > = [{ text: message }];
@@ -67,6 +65,25 @@ export async function generateChatReply(
     .filter(Boolean)
     .join('\n\n');
 
+  return { contents, systemInstruction };
+}
+
+export async function generateChatReply(
+  message: string,
+  history: HistoryItem[],
+  language: string,
+  imageBase64?: string,
+  memoryEnabled = true
+): Promise<{ reply: string; model: string }> {
+  const client = getClient();
+  const { contents, systemInstruction } = buildGeminiRequest(
+    message,
+    history,
+    language,
+    imageBase64,
+    memoryEnabled
+  );
+
   const response = await client.models.generateContent({
     model: env.geminiTextModel,
     contents,
@@ -77,6 +94,48 @@ export async function generateChatReply(
 
   return {
     reply: response.text ?? '',
+    model: env.geminiTextModel,
+  };
+}
+
+export async function streamChatReply(
+  message: string,
+  history: HistoryItem[],
+  language: string,
+  onDelta: (text: string) => void,
+  imageBase64?: string,
+  memoryEnabled = true,
+  signal?: AbortSignal
+): Promise<{ reply: string; model: string }> {
+  const client = getClient();
+  const { contents, systemInstruction } = buildGeminiRequest(
+    message,
+    history,
+    language,
+    imageBase64,
+    memoryEnabled
+  );
+
+  const stream = await client.models.generateContentStream({
+    model: env.geminiTextModel,
+    contents,
+    config: {
+      systemInstruction,
+    },
+  });
+
+  let fullText = '';
+  for await (const chunk of stream) {
+    if (signal?.aborted) break;
+    const text = chunk.text ?? '';
+    if (text) {
+      fullText += text;
+      onDelta(text);
+    }
+  }
+
+  return {
+    reply: fullText,
     model: env.geminiTextModel,
   };
 }

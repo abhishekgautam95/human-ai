@@ -10,6 +10,7 @@ interface ChatPanelProps {
   attachCamera: boolean;
   onToggleAttachCamera: () => void;
   onSend: (text: string) => Promise<void>;
+  onStop?: () => void;
 }
 
 export function ChatPanel({
@@ -20,6 +21,7 @@ export function ChatPanel({
   attachCamera,
   onToggleAttachCamera,
   onSend,
+  onStop,
 }: ChatPanelProps) {
   const [input, setInput] = useState('');
   const bottomRef = useRef<HTMLDivElement | null>(null);
@@ -57,19 +59,23 @@ export function ChatPanel({
                 }`}
               >
                 {msg.role === 'assistant' ? (
-                  <>
-                    <MarkdownContent content={msg.content} />
-                    {(msg.source === 'voice' || msg.provider === 'ollama') && (
-                      <div className="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500">
-                        {msg.source === 'voice' && <span>Voice</span>}
-                        {msg.provider === 'ollama' && (
-                          <span className="rounded bg-cyan-950/60 px-1.5 py-0.5 text-cyan-300 border border-cyan-800/50">
-                            Local · {msg.model || 'ollama'}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </>
+                  msg.content === '' && isLoading ? (
+                    <span className="text-zinc-400">Thinking...</span>
+                  ) : (
+                    <>
+                      <MarkdownContent content={msg.content} />
+                      {(msg.source === 'voice' || msg.provider === 'ollama') && (
+                        <div className="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500">
+                          {msg.source === 'voice' && <span>Voice</span>}
+                          {msg.provider === 'ollama' && (
+                            <span className="rounded bg-cyan-950/60 px-1.5 py-0.5 text-cyan-300 border border-cyan-800/50">
+                              Local · {msg.model || 'ollama'}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )
                 ) : (
                   msg.content
                 )}
@@ -77,7 +83,7 @@ export function ChatPanel({
             </div>
           ))
         )}
-        {isLoading && (
+        {isLoading && messages[messages.length - 1]?.role !== 'assistant' && (
           <div className="flex justify-start">
             <div className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-2.5 text-sm text-zinc-400">
               Thinking...
@@ -120,13 +126,23 @@ export function ChatPanel({
           placeholder="Message HUMAN AI..."
           className="flex-1 rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
         />
-        <button
-          type="submit"
-          disabled={isLoading || !input.trim()}
-          className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Send
-        </button>
+        {isLoading && onStop ? (
+          <button
+            type="button"
+            onClick={onStop}
+            className="rounded-xl border border-zinc-700 bg-zinc-800 px-4 py-2 text-sm font-medium text-zinc-200 transition hover:bg-zinc-700"
+          >
+            Stop
+          </button>
+        ) : (
+          <button
+            type="submit"
+            disabled={isLoading || !input.trim()}
+            className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Send
+          </button>
+        )}
       </form>
     </div>
   );
